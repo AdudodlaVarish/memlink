@@ -1,4 +1,4 @@
-#include "common.cuh"
+#include "staged.cuh"
 
 #include <cerrno>
 #include <iostream>
@@ -96,6 +96,11 @@ int main(int argc, char** argv) {
         const auto args = demo::parse(argc, argv, true);
         const auto start = demo::Clock::now();
         demo::Stream stream(args.device);
+        if (args.staged) {
+            demo::StagedProducer producer(args);
+            send_messages(producer, args, stream, start);
+            return 0;
+        }
         gpulink::Producer producer(args.socket, args.capacity, args.device, args.options);
         try {
             send_messages(producer, args, stream, start);

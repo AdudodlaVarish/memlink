@@ -1,4 +1,4 @@
-#include "common.cuh"
+#include "staged.cuh"
 
 #include <iostream>
 #include <thread>
@@ -72,6 +72,11 @@ int main(int argc, char** argv) {
         const auto args = demo::parse(argc, argv, false);
         demo::Stream stream(args.device);
         Verifier verifier;
+        if (args.staged) {
+            demo::StagedConsumer consumer(args, stream);
+            receive_messages(consumer, args, stream, verifier);
+            return 0;
+        }
         gpulink::Consumer consumer(args.socket, args.device, args.options);
         receive_messages(consumer, args, stream, verifier);
     } catch (const std::exception& error) {

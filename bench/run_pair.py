@@ -92,7 +92,7 @@ def run_workers(producer_cmd, consumer_cmd, limit):
 
 
 def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
-             limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False):
+             limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False):
     build_dir = Path(build_dir).resolve()
     with tempfile.TemporaryDirectory(prefix="gpulink-", dir="/tmp") as path:
         sock = Path(path) / "channel.sock"
@@ -102,6 +102,9 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
         consumer = [str(build_dir / "consumer"), *common, "--device",
                     str(device if consumer_device is None else consumer_device),
                     "--delay-ms", str(delay_ms)]
+        if staged:
+            producer += ["--staged"]
+            consumer += ["--staged"]
         if capacity is not None:
             producer += ["--capacity", str(capacity)]
         if timings:
@@ -139,12 +142,13 @@ def main():
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--timeout-ms", type=int, default=5000)
     parser.add_argument("--deadline", type=float, default=30.0)
+    parser.add_argument("--staged", action="store_true")
     args = parser.parse_args()
     interrupt_on_term()
     try:
         result = run_pair(args.build_dir, size=args.bytes, count=args.count,
                           capacity=args.capacity, device=args.device, timeout_ms=args.timeout_ms,
-                          limit=args.deadline)
+                          limit=args.deadline, staged=args.staged)
         show(result)
         return 0 if result.ok else 1
     except OSError as error:

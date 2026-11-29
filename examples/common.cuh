@@ -25,6 +25,7 @@ struct Args {
     int delay_ms = 0;
     int supervisor_fd = -1;
     bool timings = false;
+    bool staged = false;
 };
 
 template<class Number>
@@ -43,6 +44,10 @@ inline Args parse(int argc, char** argv, bool producer) {
     for (int i = 1; i < argc; ++i) {
         const char* flag = argv[i];
         const std::string_view name(flag);
+        if (name == "--staged") {
+            args.staged = true;
+            continue;
+        }
         if (producer && name == "--timings") {
             args.timings = true;
             continue;
