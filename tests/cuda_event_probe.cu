@@ -1,11 +1,19 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <array>
+#include <cerrno>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <stdexcept>
 #include <string>
+#include <string_view>
+#include <system_error>
+
+#include <sys/socket.h>
+#include <unistd.h>
 
 namespace {
 
@@ -16,8 +24,8 @@ void check(cudaError_t status, const char* api) {
     }
 }
 
-constexpr std::size_t sizes[] = {1, 3, 4096, 4099, 64 << 10, 1 << 20, (16 << 20) + 1};
-constexpr std::size_t capacity = sizes[6];
+constexpr std::array<std::size_t, 7> sizes = {1, 3, 4096, 4099, 64 << 10, 1 << 20, (16 << 20) + 1};
+constexpr std::size_t capacity = sizes.back();
 constexpr unsigned iterations = 10000;
 constexpr unsigned threads = 256;
 
@@ -50,7 +58,7 @@ unsigned blocks(std::size_t bytes) {
 }
 
 std::size_t payload(unsigned sequence) {
-    return sizes[(sequence - 1) % (sizeof(sizes) / sizeof(sizes[0]))];
+    return sizes[(sequence - 1) % sizes.size()];
 }
 
 unsigned mismatch_at(const unsigned* mismatch) {
@@ -111,12 +119,239 @@ void local() {
     check(cudaFree(data), "cudaFree(payload)");
 }
 
+// The driver connects the independently exec'd workers with a private sequenced-packet socket.
+// Each transfer is an opaque CUDA handle, a UUID, or a one-byte protocol token.
+template<class T>
+void send(const T& value) {
+    ssize_t bytes;
+    do {
+        bytes = ::send(STDIN_FILENO, &value, sizeof(value), MSG_NOSIGNAL);
+    } while (bytes == -1 && errno == EINTR);
+    if (bytes == -1) {
+        throw std::system_error(errno, std::generic_category(), "send");
+    }
+    if (bytes != static_cast<ssize_t>(sizeof(value))) {
+        throw std::runtime_error("short probe send");
+    }
+}
+
+template<class T>
+T receive() {
+    T value{};
+    ssize_t bytes;
+    do {
+        bytes = ::recv(STDIN_FILENO, &value, sizeof(value), MSG_TRUNC);
+    } while (bytes == -1 && errno == EINTR);
+    if (bytes == -1) {
+        throw std::system_error(errno, std::generic_category(), "recv");
+    }
+    if (bytes != static_cast<ssize_t>(sizeof(value))) {
+        throw std::runtime_error(bytes == 0 ? "peer disconnected" : "invalid probe packet length");
+    }
+    return value;
+}
+
+void expect(char token) {
+    if (receive<char>() != token) {
+        throw std::runtime_error(std::string("expected probe token ") + token);
+    }
+}
+
+struct Ipc {
+    bool memory;
+    bool events;
+    bool exposed = false;
+    cudaStream_t stream = nullptr;
+    cudaEvent_t own_event = nullptr;
+    cudaEvent_t peer_event = nullptr;
+    unsigned char* owned = nullptr;
+    void* mapped = nullptr;
+    unsigned* mismatch = nullptr;
+
+    void export_event() {
+        check(cudaEventCreateWithFlags(&own_event, cudaEventInterprocess | cudaEventDisableTiming),
+              "cudaEventCreateWithFlags(interprocess)");
+        cudaIpcEventHandle_t handle{};
+        check(cudaIpcGetEventHandle(&handle, own_event), "cudaIpcGetEventHandle");
+        exposed = true;
+        send(handle);
+    }
+
+    void import_event() {
+        const auto handle = receive<cudaIpcEventHandle_t>();
+        check(cudaIpcOpenEventHandle(&peer_event, handle), "cudaIpcOpenEventHandle");
+    }
+
+    void boundary() {
+        if (events) {
+            check(cudaEventRecord(own_event, stream), "cudaEventRecord(owned IPC event)");
+        } else {
+            check(cudaStreamSynchronize(stream), "cudaStreamSynchronize(memory probe)");
+        }
+    }
+
+    void wait_peer() {
+        if (events) {
+            check(cudaStreamWaitEvent(stream, peer_event, 0), "cudaStreamWaitEvent(imported IPC event)");
+        }
+    }
+
+    void close_imports() {
+        if (peer_event != nullptr || mapped != nullptr) {
+            check(cudaStreamSynchronize(stream), "cudaStreamSynchronize(before closing imports)");
+        }
+        if (peer_event != nullptr) {
+            check(cudaEventDestroy(peer_event), "cudaEventDestroy(imported IPC event)");
+            peer_event = nullptr;
+        }
+        if (mapped != nullptr) {
+            check(cudaIpcCloseMemHandle(mapped), "cudaIpcCloseMemHandle");
+            mapped = nullptr;
+        }
+    }
+
+    void run_producer(const cudaUUID_t& uuid, unsigned count) {
+        send(uuid);
+        expect('U');
+        if (memory) {
+            constexpr std::size_t alignment = 2 << 20;
+            constexpr auto allocation = (capacity + alignment - 1) / alignment * alignment;
+            check(cudaMalloc(&owned, allocation), "cudaMalloc(export)");
+            cudaIpcMemHandle_t handle{};
+            check(cudaIpcGetMemHandle(&handle, owned), "cudaIpcGetMemHandle");
+            exposed = true;
+            send(handle);
+        }
+        if (events) {
+            export_event();
+            import_event();
+        }
+        expect('O');
+        send('E');
+        for (unsigned sequence = 1; sequence <= count; ++sequence) {
+            if (memory) {
+                const auto bytes = payload(sequence);
+                write<<<blocks(bytes), threads, 0, stream>>>(owned, bytes, sequence);
+                check(cudaGetLastError(), "write kernel launch");
+            }
+            boundary();
+            send('R');
+            expect('A');
+            wait_peer();
+        }
+        if (events && count != 0) {
+            check(cudaEventSynchronize(peer_event), "cudaEventSynchronize(final imported done event)");
+        }
+        close_imports();
+        send('F');
+        expect('C');
+        exposed = false;
+    }
+
+    void run_consumer(const cudaUUID_t& uuid, unsigned count) {
+        const auto remote_uuid = receive<cudaUUID_t>();
+        if (std::memcmp(remote_uuid.bytes, uuid.bytes, sizeof(uuid.bytes)) != 0) {
+            throw std::runtime_error("peer selected a different CUDA device UUID");
+        }
+        send('U');
+        if (memory) {
+            const auto handle = receive<cudaIpcMemHandle_t>();
+            check(cudaIpcOpenMemHandle(&mapped, handle, cudaIpcMemLazyEnablePeerAccess),
+                  "cudaIpcOpenMemHandle");
+            check(cudaMalloc(&mismatch, sizeof(*mismatch)), "cudaMalloc(mismatch)");
+            check(cudaMemsetAsync(mismatch, 0, sizeof(*mismatch), stream), "cudaMemsetAsync(mismatch)");
+        }
+        if (events) {
+            import_event();
+            export_event();
+        }
+        send('O');
+        expect('E');
+        for (unsigned sequence = 1; sequence <= count; ++sequence) {
+            expect('R');
+            wait_peer();
+            if (memory) {
+                const auto bytes = payload(sequence);
+                verify<<<blocks(bytes), threads, 0, stream>>>(
+                    static_cast<const unsigned char*>(mapped), bytes, sequence, mismatch);
+                check(cudaGetLastError(), "verify kernel launch");
+            }
+            boundary();
+            send('A');
+        }
+        expect('F');
+        exposed = false;
+        close_imports();
+        if (memory) {
+            const auto first = mismatch_at(mismatch);
+            if (first != 0) {
+                throw std::runtime_error("payload mismatch at sequence " + std::to_string(first));
+            }
+            std::printf("PASS verified all %u payloads\n", count);
+            check(cudaFree(mismatch), "cudaFree(mismatch)");
+        }
+    }
+
+    bool run(bool producer, int device, unsigned count) {
+        try {
+            check(cudaSetDevice(device), "cudaSetDevice");
+            cudaDeviceProp properties{};
+            check(cudaGetDeviceProperties(&properties, device), "cudaGetDeviceProperties");
+            check(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking),
+                  "cudaStreamCreateWithFlags");
+            if (producer) {
+                run_producer(properties.uuid, count);
+            } else {
+                run_consumer(properties.uuid, count);
+            }
+            if (own_event != nullptr) {
+                check(cudaEventDestroy(own_event), "cudaEventDestroy(exported IPC event)");
+            }
+            if (owned != nullptr) {
+                check(cudaFree(owned), "cudaFree(export)");
+            }
+            check(cudaStreamDestroy(stream), "cudaStreamDestroy");
+            if (!producer) {
+                send('C');
+            }
+            std::printf("PASS %u IPC handoffs and teardown\n", count);
+            return true;
+        } catch (const std::exception& error) {
+            std::fprintf(stderr, "%s\n", error.what());
+            if (::shutdown(STDIN_FILENO, SHUT_WR) == -1 && errno != ENOTCONN) {
+                std::perror("shutdown");
+            }
+            try {
+                close_imports();
+            } catch (const std::exception& cleanup) {
+                std::fprintf(stderr, "cleanup: %s\n", cleanup.what());
+            }
+            // Let the driver stop the failed session after allowing both sides to close imports.
+            while (exposed) {
+                ::pause();
+            }
+            return false;
+        }
+    }
+};
+
 } // namespace
 
 int main(int argc, char** argv) {
     try {
+        if (argc == 5) {
+            const std::string_view role(argv[1]), mode(argv[2]);
+            const int count = std::stoi(argv[3]);
+            if ((role != "producer" && role != "consumer") ||
+                (mode != "memory" && mode != "events" && mode != "combined") ||
+                count < 0 || count > 1000000) {
+                throw std::invalid_argument("invalid IPC probe role, mode, or count");
+            }
+            return Ipc{mode != "events", mode != "memory"}.run(role == "producer", std::stoi(argv[4]), count)
+                ? EXIT_SUCCESS : EXIT_FAILURE;
+        }
         if (argc > 2) {
-            throw std::invalid_argument("usage: cuda_event_probe [device]");
+            throw std::invalid_argument("usage: cuda_event_probe [device] or run tests/cuda_ipc_probe.py");
         }
         check(cudaSetDevice(argc == 2 ? std::stoi(argv[1]) : 0), "cudaSetDevice");
         local();
