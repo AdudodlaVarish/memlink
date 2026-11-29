@@ -36,7 +36,7 @@ public:
     Listener(const Listener&) = delete;
     Listener& operator=(const Listener&) = delete;
 
-    Socket accept(Deadline deadline) const;
+    Socket accept(Deadline deadline);
     void reset() noexcept;
 
 private:

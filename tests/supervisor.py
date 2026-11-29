@@ -20,6 +20,7 @@ def worker():
     parser = argparse.ArgumentParser()
     parser.add_argument("--socket", type=Path, required=True)
     parser.add_argument("--supervisor-fd", type=int)
+    parser.add_argument("--count", type=int)
     args, _ = parser.parse_known_args()
     directory = args.socket.parent
     assert stat.S_IMODE(directory.stat().st_mode) == 0o700
@@ -33,7 +34,8 @@ def worker():
     while not importer.exists():
         time.sleep(0.01)
     with socket.socket(fileno=args.supervisor_fd) as gate:
-        gate.sendall(b"!")
+        if args.count == 1:
+            gate.sendall(b"!")
         assert gate.recv(1) == b"R"
     pid = int(importer.read_text())
     try:
@@ -50,12 +52,14 @@ def main():
             (Path(folder) / role).symlink_to(Path(__file__).resolve())
         sentinel = subprocess.Popen(["sleep", "10"])
         try:
-            result = run_pair(folder, size=1, count=1, limit=4)
-            assert not result.ok
-            assert result.producer_status == 11, result
-            assert result.consumer_status == -signal.SIGTERM, result
-            assert "importer reaped before exporter released" in result.producer_log, result
-            assert not Path(result.producer_log.splitlines()[0]).exists(), result
+            for count, reason in ((1, "export closure could not be confirmed"),
+                                  (2, "workers exceeded the deadline")):
+                result = run_pair(folder, size=1, count=count, limit=0.6 if count == 2 else 4)
+                assert not result.ok and result.problem == reason, result
+                assert result.producer_status == 11, result
+                assert result.consumer_status == -signal.SIGTERM, result
+                assert "importer reaped before exporter released" in result.producer_log, result
+                assert not Path(result.producer_log.splitlines()[0]).exists(), result
             assert sentinel.poll() is None
         finally:
             sentinel.terminate()

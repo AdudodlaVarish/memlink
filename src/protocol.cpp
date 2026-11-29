@@ -138,7 +138,7 @@ Sender::Sender(Socket socket, Timeout timeout) : wire_(std::move(socket), timeou
 
 Frame Sender::expect(Type type, std::size_t size) {
     const auto frame = wire_.receive();
-    if (frame.type == Type::closed) {
+    if (frame.type == Type::closed && (type == Type::closed || frame.size != 0)) {
         export_pending_ = false;
         if (type != Type::closed || frame.size != 0) {
             peer_error(frame);

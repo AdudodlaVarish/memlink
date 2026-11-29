@@ -101,7 +101,7 @@ Socket Socket::connect(const std::string& path, Deadline deadline) {
         auto socket = new_socket();
         int result = ::connect(socket.fd(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
         int error = result == 0 ? 0 : errno;
-        if (error == EINPROGRESS || error == EINTR) {
+        if (error == EINPROGRESS) {
             wait_fd(socket.fd(), POLLOUT, deadline, "connect");
             socklen_t size = sizeof(error);
             if (::getsockopt(socket.fd(), SOL_SOCKET, SO_ERROR, &error, &size) == -1) {
@@ -111,6 +111,9 @@ Socket Socket::connect(const std::string& path, Deadline deadline) {
         if (error == 0) {
             verify_peer(socket);
             return socket;
+        }
+        if (error == EINTR) {
+            continue;
         }
         if (error != ENOENT && error != ECONNREFUSED && error != EAGAIN) {
             system_error("connect", error);
@@ -184,13 +187,14 @@ Listener::Listener(const std::string& path) {
 
 Listener::~Listener() { reset(); }
 
-Socket Listener::accept(Deadline deadline) const {
+Socket Listener::accept(Deadline deadline) {
     for (;;) {
         wait_fd(socket_.fd(), POLLIN, deadline, "accept");
         const int fd = ::accept4(socket_.fd(), nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
         if (fd != -1) {
             Socket peer(fd);
             verify_peer(peer);
+            socket_.reset();
             return peer;
         }
         if (errno != EINTR && errno != EAGAIN) {

@@ -66,6 +66,8 @@ void pathname_and_timeout() {
         rejects([&] { Listener duplicate(path); }, "bind");
         auto client = Socket::connect(path, Clock::now() + 1s);
         auto server = listener.accept(Clock::now() + 1s);
+        rejects([&] { Socket::connect(path, Clock::now() + 30ms); }, "connect: timed out");
+        require(std::filesystem::is_socket(path), "pathname removed before close");
         client.reset();
         char byte = 0;
         rejects([&] { server.read(&byte, 1, Clock::now() + 1s); }, "peer disconnected");
@@ -204,15 +206,15 @@ void rejected_ack() {
     require(sender.export_pending(), "invalid ACK falsely proved import closure");
 }
 
-void failed_open(Type reply, std::string_view error) {
+void failed_open(Type reply, std::string_view error, bool empty = false) {
     auto [left, right] = pair();
     Sender sender(std::move(left), 35ms);
     Wire fake(std::move(right), 1s);
     if (reply != Type::hello) {
-        fake.send(reply, "setup failed", 12);
+        fake.send(reply, "setup failed", empty ? 0 : 12);
     }
     rejects([&] { sender.open(Offer{4}, true); }, error);
-    require(sender.export_pending() == (reply != Type::closed),
+    require(sender.export_pending() == (reply != Type::closed || empty),
             "only CLOSED can certify that there is no mapping");
 }
 
@@ -253,6 +255,7 @@ int main() {
         rejected_ack();
         failed_open(Type::error, "peer ERROR: setup failed");
         failed_open(Type::closed, "peer CLOSED: setup failed");
+        failed_open(Type::closed, "expected OPENED", true);
         failed_open(Type::hello, "timed out");
         staged_payload();
     } catch (const std::exception& error) {
