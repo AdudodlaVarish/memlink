@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Check process ownership, reap ordering, and private-directory cleanup without CUDA."""
+
+import argparse
+import os
+from pathlib import Path
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+from run_pair import run_pair
+
+
+def worker():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--socket", type=Path, required=True)
+    parser.add_argument("--supervisor-fd", type=int)
+    args, _ = parser.parse_known_args()
+    directory = args.socket.parent
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    print(directory, flush=True)
+    if args.supervisor_fd is None:
+        (directory / "importer.pid").write_text(str(os.getpid()))
+        signal.pause()
+        return
+
+    importer = directory / "importer.pid"
+    while not importer.exists():
+        time.sleep(0.01)
+    with socket.socket(fileno=args.supervisor_fd) as gate:
+        gate.sendall(b"!")
+        assert gate.recv(1) == b"R"
+    pid = int(importer.read_text())
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        print("importer reaped before exporter released")
+        sys.exit(11)
+    raise RuntimeError("importer was still alive when the exporter was released")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as folder:
+        for role in ("producer", "consumer"):
+            (Path(folder) / role).symlink_to(Path(__file__).resolve())
+        sentinel = subprocess.Popen(["sleep", "10"])
+        try:
+            result = run_pair(folder, size=1, count=1, limit=4)
+            assert not result.ok
+            assert result.producer_status == 11, result
+            assert result.consumer_status == -signal.SIGTERM, result
+            assert "importer reaped before exporter released" in result.producer_log, result
+            assert not Path(result.producer_log.splitlines()[0]).exists(), result
+            assert sentinel.poll() is None
+        finally:
+            sentinel.terminate()
+            sentinel.wait()
+
+
+if __name__ == "__main__":
+    if Path(sys.argv[0]).name in {"producer", "consumer"}:
+        worker()
+    else:
+        main()

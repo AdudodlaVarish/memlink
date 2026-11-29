@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Launch independent workers in a private socket directory."""
+
+import argparse
+from dataclasses import dataclass
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+
+@dataclass
+class Run:
+    producer_status: int
+    consumer_status: int
+    producer_log: str
+    consumer_log: str
+    problem: str
+
+    @property
+    def ok(self):
+        return self.producer_status == self.consumer_status == 0 and not self.problem
+
+
+def stop(child):
+    if child is None or child.poll() is not None:
+        return
+    child.terminate()
+    try:
+        child.wait(timeout=0.5)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait(timeout=2)
+
+
+def read_log(log):
+    log.seek(0)
+    return log.read().decode(errors="replace")
+
+
+def run_workers(producer_cmd, consumer_cmd, limit):
+    producer = consumer = None
+    problem = ""
+    cutoff = time.monotonic() + limit
+    parent, child = socket.socketpair()
+    with parent, child, tempfile.TemporaryFile() as producer_log, tempfile.TemporaryFile() as consumer_log:
+        parent.setblocking(False)
+        try:
+            producer = subprocess.Popen(
+                [*producer_cmd, "--supervisor-fd", str(child.fileno())],
+                pass_fds=(child.fileno(),), stdout=producer_log, stderr=subprocess.STDOUT,
+            )
+            child.close()
+            consumer = subprocess.Popen(consumer_cmd, stdout=consumer_log, stderr=subprocess.STDOUT)
+            while True:
+                p_status, c_status = producer.poll(), consumer.poll()
+                if p_status is not None and c_status is not None:
+                    break
+                if p_status not in (0, None):
+                    break
+                try:
+                    if parent.recv(1) == b"!":
+                        problem = "export closure could not be confirmed"
+                        break
+                except BlockingIOError:
+                    pass
+                if c_status not in (0, None):
+                    # Give the exporter a brief chance to report the peer-side error.
+                    cutoff = min(cutoff, time.monotonic() + 0.3)
+                remaining = cutoff - time.monotonic()
+                if remaining <= 0:
+                    problem = "workers exceeded the deadline" if c_status in (0, None) else "consumer failed"
+                    break
+                time.sleep(min(0.01, remaining))
+        finally:
+            # A reaped importer is required before releasing an uncertain exporter.
+            stop(consumer)
+            if producer is not None and producer.poll() is None:
+                try:
+                    parent.send(b"R")
+                except (BrokenPipeError, ConnectionResetError, BlockingIOError):
+                    pass
+                try:
+                    producer.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    stop(producer)
+        return Run(producer.returncode, consumer.returncode, read_log(producer_log),
+                   read_log(consumer_log), problem)
+
+
+def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
+             limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False):
+    build_dir = Path(build_dir).resolve()
+    with tempfile.TemporaryDirectory(prefix="gpulink-", dir="/tmp") as path:
+        sock = Path(path) / "channel.sock"
+        common = ["--socket", str(sock), "--timeout-ms", str(timeout_ms)]
+        producer = [str(build_dir / "producer"), *common, "--device", str(device),
+                    "--bytes", str(size), "--count", str(count), "--warmup", str(warmup)]
+        consumer = [str(build_dir / "consumer"), *common, "--device",
+                    str(device if consumer_device is None else consumer_device),
+                    "--delay-ms", str(delay_ms)]
+        if capacity is not None:
+            producer += ["--capacity", str(capacity)]
+        if timings:
+            producer += ["--timings"]
+        result = run_workers(producer, consumer, limit)
+        if result.ok and sock.exists():
+            result.problem = "worker left its socket pathname after orderly shutdown"
+        return result
+
+
+def show(result):
+    for role in ("producer", "consumer"):
+        status = getattr(result, role + "_status")
+        log = getattr(result, role + "_log")
+        print(f"{role} exited {status}", file=sys.stderr)
+        if log:
+            print(log, end="", file=sys.stderr if status else sys.stdout)
+    if result.problem:
+        print(result.problem, file=sys.stderr)
+
+
+def interrupt_on_term():
+    def interrupt(_signum, _frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, interrupt)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-dir", type=Path, default=Path("build"))
+    parser.add_argument("--bytes", type=int, default=4 * 1024 * 1024)
+    parser.add_argument("--count", type=int, default=100)
+    parser.add_argument("--capacity", type=int)
+    parser.add_argument("--device", type=int, default=0)
+    parser.add_argument("--timeout-ms", type=int, default=5000)
+    parser.add_argument("--deadline", type=float, default=30.0)
+    args = parser.parse_args()
+    interrupt_on_term()
+    try:
+        result = run_pair(args.build_dir, size=args.bytes, count=args.count,
+                          capacity=args.capacity, device=args.device, timeout_ms=args.timeout_ms,
+                          limit=args.deadline)
+        show(result)
+        return 0 if result.ok else 1
+    except OSError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())
