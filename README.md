@@ -1,4 +1,4 @@
-# GpuLink
+# Memlink
 
 A single-buffer CUDA IPC channel for two trusted, same-user processes on one Linux host and GPU. The producer writes into a reusable allocation, and the consumer reads it directly in a CUDA kernel. The Unix socket carries control messages and the allocation handle.
 
