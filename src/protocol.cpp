@@ -103,6 +103,9 @@ Frame Wire::receive() const {
 }
 
 void Wire::report(Type type, std::string_view message) const noexcept {
+    if (socket_.fd() == -1) {
+        return;
+    }
     try {
         const auto deadline = Clock::now() + std::min(timeout_, Timeout(100));
         send_until(type, message.data(), std::min(message.size(), max_control), deadline);
