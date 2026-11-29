@@ -38,4 +38,17 @@ python3 tests/gpu_integration.py --staged
 python3 bench/benchmark.py --output build/benchmark.json
 ```
 
-The RTX 4060 under WSL2 passed the staged tests. CUDA rejected IPC imports on that setup, so native Linux IPC validation and the performance comparison remain open. [Results and raw measurements](bench/results/README.md)
+The RTX 4060 under WSL2 passed the staged tests. CUDA rejected memory IPC imports on that setup, so native Linux IPC validation and the performance comparison remain open. [Results and raw measurements](bench/results/README.md)
+
+### CUDA IPC event experiment
+
+The standalone probe exercises repeated event reuse before the event protocol is added to `gpulink`. Use a build with `BUILD_TESTING=ON`. Run the same-process test first, then the two-process test on a native Linux GPU allocation. Set `CMAKE_CUDA_ARCHITECTURES=80` for an A100 build.
+
+```sh
+cmake --build build --target cuda_event_probe
+timeout 30s build/cuda_event_probe
+python3 tests/cuda_ipc_probe.py --mode combined --count 0
+python3 tests/cuda_ipc_probe.py
+```
+
+The Python driver reports memory-only, events-only and combined IPC results separately, with both workers' diagnostics and a wall-clock deadline for each pair. The combined run checks every payload and is the prerequisite for integrating asynchronous synchronization. [Experiment notes and results](bench/results/cuda-ipc-events.md)

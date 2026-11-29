@@ -1,0 +1,212 @@
+{
+  "source_revision": "374883707c5e8f8028f44deac07432c639f63aae",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "build_type": "Release",
+  "cuda_architecture": 89,
+  "cuda_toolkit": {
+    "command": [
+      "nvcc",
+      "--version"
+    ],
+    "status": 0,
+    "stdout": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2026 NVIDIA Corporation\nBuilt on Tue_Sep_01_08:45:21_PDT_2026\nCuda compilation tools, release 13.4, V13.4.92\nBuild cuda_13.4.r13.4/compiler.38855100_0\n",
+    "stderr": ""
+  },
+  "gpu": {
+    "command": [
+      "nvidia-smi",
+      "--query-gpu=name,uuid,driver_version,compute_cap",
+      "--format=csv,noheader"
+    ],
+    "status": 0,
+    "stdout": "NVIDIA GeForce RTX 4060 Laptop GPU, GPU-f87a9a58-76ad-b3fb-7c4e-da5d8641afe1, 616.92, 8.9\n",
+    "stderr": ""
+  },
+  "cpu_tests": {
+    "command": [
+      "ctest",
+      "--test-dir",
+      "/tmp/gpulink-events-cpu",
+      "--output-on-failure"
+    ],
+    "status": 0,
+    "stdout": "Test project /tmp/gpulink-events-cpu\n    Start 1: protocol\n1/2 Test #1: protocol .........................   Passed    0.25 sec\n    Start 2: supervisor\n2/2 Test #2: supervisor .......................   Passed    0.71 sec\n\n100% tests passed, 0 tests failed out of 2\n\nTotal Test time (real) =   0.96 sec\n",
+    "stderr": ""
+  },
+  "staged_integration": {
+    "command": [
+      "python3",
+      "tests/gpu_integration.py",
+      "--build-dir",
+      "/tmp/gpulink-events-cuda",
+      "--staged"
+    ],
+    "status": 0,
+    "stdout": "PASS invalid payload, capacity, CUDA device and physical device identity\nPASS 2 handoffs of 1 bytes with capacity 4096, delay 0 ms\nPASS 100 handoffs of 4099 bytes with capacity 4099, delay 0 ms\nPASS 4 handoffs of 4099 bytes with capacity 4099, delay 80 ms\nPASS 2 handoffs of 268435456 bytes with capacity 268435456, delay 0 ms\nPASS 10 handoffs of 4099 bytes with capacity 4099, delay 0 ms\n",
+    "stderr": ""
+  },
+  "synchronous_ipc_integration": {
+    "command": [
+      "python3",
+      "tests/gpu_integration.py",
+      "--build-dir",
+      "/tmp/gpulink-events-cuda"
+    ],
+    "status": 1,
+    "stdout": "PASS invalid payload, capacity, CUDA device and physical device identity\n",
+    "stderr": "producer exited 1\nproducer: peer CLOSED: cudaIpcOpenMemHandle: cudaErrorInvalidResourceHandle (invalid resource handle)\nconsumer exited 1\nconsumer: cudaIpcOpenMemHandle: cudaErrorInvalidResourceHandle (invalid resource handle)\nGPU handoff failed for 1 bytes\n"
+  },
+  "local_event_probe": {
+    "command": [
+      "timeout",
+      "30s",
+      "/tmp/gpulink-events-cuda/cuda_event_probe"
+    ],
+    "status": 0,
+    "stdout": "PASS 10000 two-stream handoffs, 1 to 16777217 bytes\nPASS negative control caught a read before the write\n",
+    "stderr": ""
+  },
+  "ipc_probes": {
+    "command": [
+      "python3",
+      "tests/cuda_ipc_probe.py",
+      "--build-dir",
+      "/tmp/gpulink-events-cuda",
+      "--deadline",
+      "30"
+    ],
+    "status": 1,
+    "stderr": "",
+    "workers": [
+      {
+        "mode": "memory",
+        "count": 10000,
+        "problem": "worker failure during IPC probe",
+        "producer": {
+          "status": -9,
+          "stdout": "",
+          "stderr": "peer disconnected\n"
+        },
+        "consumer": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "cudaIpcOpenMemHandle: cudaErrorInvalidResourceHandle (invalid resource handle)\n"
+        },
+        "ok": false
+      },
+      {
+        "mode": "events",
+        "count": 10000,
+        "problem": null,
+        "producer": {
+          "status": 0,
+          "stdout": "PASS 10000 IPC handoffs and teardown\n",
+          "stderr": ""
+        },
+        "consumer": {
+          "status": 0,
+          "stdout": "PASS 10000 IPC handoffs and teardown\n",
+          "stderr": ""
+        },
+        "ok": true
+      },
+      {
+        "mode": "combined",
+        "count": 10000,
+        "problem": "worker failure during IPC probe",
+        "producer": {
+          "status": -9,
+          "stdout": "",
+          "stderr": "peer disconnected\n"
+        },
+        "consumer": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "cudaIpcOpenMemHandle: cudaErrorInvalidResourceHandle (invalid resource handle)\n"
+        },
+        "ok": false
+      }
+    ]
+  },
+  "ipc_events_zero_messages": {
+    "command": [
+      "python3",
+      "tests/cuda_ipc_probe.py",
+      "--build-dir",
+      "/tmp/gpulink-events-cuda",
+      "--mode",
+      "events",
+      "--count",
+      "0"
+    ],
+    "status": 0,
+    "stderr": "",
+    "workers": [
+      {
+        "mode": "events",
+        "count": 0,
+        "problem": null,
+        "producer": {
+          "status": 0,
+          "stdout": "PASS 0 IPC handoffs and teardown\n",
+          "stderr": ""
+        },
+        "consumer": {
+          "status": 0,
+          "stdout": "PASS 0 IPC handoffs and teardown\n",
+          "stderr": ""
+        },
+        "ok": true
+      }
+    ]
+  },
+  "probe_deadline": {
+    "command": [
+      "python3",
+      "tests/cuda_ipc_probe.py",
+      "--build-dir",
+      "/tmp/gpulink-events-cuda",
+      "--mode",
+      "events",
+      "--deadline",
+      "0.001"
+    ],
+    "status": 1,
+    "stderr": "",
+    "workers": [
+      {
+        "mode": "events",
+        "count": 10000,
+        "problem": "deadline exceeded",
+        "producer": {
+          "status": -9,
+          "stdout": "",
+          "stderr": ""
+        },
+        "consumer": {
+          "status": -9,
+          "stdout": "",
+          "stderr": ""
+        },
+        "ok": false
+      }
+    ]
+  },
+  "local_memcheck": {
+    "command": [
+      "timeout",
+      "30s",
+      "compute-sanitizer",
+      "--tool",
+      "memcheck",
+      "--error-exitcode",
+      "1",
+      "--launch-count",
+      "100",
+      "/tmp/gpulink-events-cuda/cuda_event_probe"
+    ],
+    "status": 0,
+    "stdout": "========= COMPUTE-SANITIZER\nPASS 10000 two-stream handoffs, 1 to 16777217 bytes\nPASS negative control caught a read before the write\n========= ERROR SUMMARY: 0 errors\n",
+    "stderr": ""
+  }
+}
