@@ -66,6 +66,9 @@ inline Args parse(int argc, char** argv, bool producer) {
             args.bytes = number<std::size_t>(value, flag);
         } else if (producer && name == "--capacity") {
             args.capacity = number<std::size_t>(value, flag);
+            if (args.capacity == 0) {
+                throw std::invalid_argument("--capacity must be positive");
+            }
         } else if (producer && name == "--count") {
             args.count = number<unsigned>(value, flag);
         } else if (producer && name == "--warmup") {

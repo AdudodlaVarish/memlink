@@ -43,7 +43,7 @@ def environment(build_dir):
         "machine": platform.machine(),
         "kernel": platform.release(),
         "distribution": platform.freedesktop_os_release().get("PRETTY_NAME", ""),
-        "gpu": command("nvidia-smi", "--query-gpu=index,name,uuid,driver_version,memory.total",
+        "gpu": command("nvidia-smi", "--query-gpu=index,name,driver_version,memory.total",
                        "--format=csv"),
         "toolkit": command(settings.get("CMAKE_CUDA_COMPILER", "nvcc"), "--version"),
         "host_compiler": command(settings.get("CMAKE_CXX_COMPILER", "c++"), "--version"),

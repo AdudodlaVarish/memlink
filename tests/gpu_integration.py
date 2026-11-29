@@ -76,6 +76,7 @@ def main():
         return run_pair(build_dir, device=args.device, staged=args.staged, **options)
 
     expect_failure(run(size=17, capacity=16, count=1), "producer", "bytes <= capacity")
+    expect_failure(run(size=1, capacity=0, count=1), "producer", "--capacity must be positive")
     expect_failure(run(size=1, capacity=(256 << 20) + 1, count=1), "producer", "logical capacity")
     expect_failure(run(size=1, count=1, consumer_device=2**31 - 1),
                    "consumer", "cudaErrorInvalidDevice")

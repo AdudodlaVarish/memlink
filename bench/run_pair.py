@@ -3,6 +3,7 @@
 
 import argparse
 from dataclasses import dataclass
+import math
 from pathlib import Path
 import signal
 import socket
@@ -42,6 +43,8 @@ def read_log(log):
 
 
 def run_workers(producer_cmd, consumer_cmd, limit):
+    if not math.isfinite(limit) or limit <= 0:
+        raise ValueError("worker deadline must be finite and positive")
     producer = consumer = None
     problem = ""
     cutoff = time.monotonic() + limit
@@ -51,10 +54,13 @@ def run_workers(producer_cmd, consumer_cmd, limit):
         try:
             producer = subprocess.Popen(
                 [*producer_cmd, "--supervisor-fd", str(child.fileno())],
-                pass_fds=(child.fileno(),), stdout=producer_log, stderr=subprocess.STDOUT,
+                pass_fds=(child.fileno(),), start_new_session=True,
+                stdout=producer_log, stderr=subprocess.STDOUT,
             )
             child.close()
-            consumer = subprocess.Popen(consumer_cmd, stdout=consumer_log, stderr=subprocess.STDOUT)
+            consumer = subprocess.Popen(
+                consumer_cmd, start_new_session=True, stdout=consumer_log, stderr=subprocess.STDOUT,
+            )
             while True:
                 p_status, c_status = producer.poll(), consumer.poll()
                 if p_status is not None and c_status is not None:
@@ -151,7 +157,7 @@ def main():
                           limit=args.deadline, staged=args.staged)
         show(result)
         return 0 if result.ok else 1
-    except OSError as error:
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
     except KeyboardInterrupt:
