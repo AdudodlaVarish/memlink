@@ -60,6 +60,11 @@ inline Args parse(int argc, char** argv, bool producer) {
             args.options.sync_mode = gpulink::SyncMode::IpcEvents;
             continue;
         }
+        if (name == "--queue-depth") {
+            if (++i == argc) throw std::invalid_argument("missing value for --queue-depth");
+            args.options.queue_depth = number<std::size_t>(argv[i], "--queue-depth");
+            continue;
+        }
         if (name == "--timings") {
             args.timings = true;
             continue;
@@ -89,9 +94,9 @@ inline Args parse(int argc, char** argv, bool producer) {
             if (args.capacity == 0) {
                 throw std::invalid_argument("--capacity must be positive");
             }
-        } else if (producer && name == "--count") {
+        } else if (name == "--count") {
             args.count = number<unsigned>(value, flag);
-        } else if (producer && name == "--warmup") {
+        } else if (name == "--warmup") {
             args.warmup = number<unsigned>(value, flag);
         } else if (name == "--supervisor-fd") {
             args.supervisor_fd = number<int>(value, flag);
@@ -106,6 +111,12 @@ inline Args parse(int argc, char** argv, bool producer) {
     }
     if (args.staged && args.options.allow_peer_ptrace) {
         throw std::invalid_argument("--allow-peer-ptrace requires CUDA IPC");
+    }
+    if (args.options.queue_depth != 1 && args.options.queue_depth != 2) {
+        throw std::invalid_argument("--queue-depth must be 1 or 2");
+    }
+    if (args.options.queue_depth == 2 && !args.events()) {
+        throw std::invalid_argument("--queue-depth 2 requires --events");
     }
     if (args.staged && args.events()) {
         throw std::invalid_argument("--staged and --events are mutually exclusive");
@@ -135,6 +146,32 @@ inline void report_usage(Clock::time_point start) {
     };
     std::cout << "user_cpu_ns " << ns(usage.ru_utime) << "\nsystem_cpu_ns " << ns(usage.ru_stime)
               << "\nwall_ns " << nanoseconds(Clock::now() - start) << '\n';
+}
+
+struct CpuSnapshot {
+    rusage usage{};
+    Clock::time_point wall;
+};
+
+inline CpuSnapshot cpu_snapshot() {
+    CpuSnapshot snapshot;
+    if (::getrusage(RUSAGE_SELF, &snapshot.usage) == -1) {
+        throw std::system_error(errno, std::generic_category(), "getrusage(RUSAGE_SELF)");
+    }
+    snapshot.wall = Clock::now();
+    return snapshot;
+}
+
+inline void report_cpu_window(const char* prefix, const CpuSnapshot& before) {
+    const auto after = cpu_snapshot();
+    const auto ns = [](timeval time) -> std::int64_t {
+        return std::int64_t(time.tv_sec) * 1000000000 + std::int64_t(time.tv_usec) * 1000;
+    };
+    const auto user = ns(after.usage.ru_utime) - ns(before.usage.ru_utime);
+    const auto system = ns(after.usage.ru_stime) - ns(before.usage.ru_stime);
+    std::cout << prefix << "_user_cpu_ns " << user << '\n'
+              << prefix << "_system_cpu_ns " << system << '\n'
+              << prefix << "_wall_ns " << nanoseconds(after.wall - before.wall) << '\n';
 }
 
 inline void hold_export(int fd, const char* peer) {

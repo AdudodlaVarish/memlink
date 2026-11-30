@@ -68,20 +68,22 @@ def main():
                 assert result.consumer_status == -signal.SIGTERM, result
                 assert "importer reaped before exporter released" in result.producer_log, result
                 assert not Path(result.producer_log.splitlines()[0]).exists(), result
-            for count, reason in ((1, "export closure could not be confirmed"),
-                                  (2, "workers exceeded the deadline")):
-                result = run_pair(folder, size=1, count=count, events=True, limit=0.6 if count == 2 else 4)
-                assert not result.ok and result.problem == reason, result
-                assert result.producer_status == result.consumer_status == -signal.SIGTERM, result
-                for log in (result.producer_log, result.consumer_log):
-                    directory, worker = log.splitlines()
-                    assert not Path(directory).exists(), result
-                    try:
-                        os.kill(int(worker.split()[1]), 0)
-                    except ProcessLookupError:
-                        pass
-                    else:
-                        raise RuntimeError(f"worker was still alive after abandonment: {worker}")
+            for depth in (1, 2):
+                for count, reason in ((1, "export closure could not be confirmed"),
+                                      (2, "workers exceeded the deadline")):
+                    result = run_pair(folder, size=1, count=count, events=True,
+                                      queue_depth=depth, limit=0.6 if count == 2 else 4)
+                    assert not result.ok and result.problem == reason, result
+                    assert result.producer_status == result.consumer_status == -signal.SIGTERM, result
+                    for log in (result.producer_log, result.consumer_log):
+                        directory, worker = log.splitlines()
+                        assert not Path(directory).exists(), result
+                        try:
+                            os.kill(int(worker.split()[1]), 0)
+                        except ProcessLookupError:
+                            pass
+                        else:
+                            raise RuntimeError(f"worker was still alive after abandonment: {worker}")
             assert sentinel.poll() is None
         finally:
             sentinel.terminate()

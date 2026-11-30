@@ -15,15 +15,7 @@ namespace gpulink {
 using namespace detail;
 namespace {
 
-constexpr std::size_t alignment = 2 * 1024 * 1024;
 static_assert(sizeof(cudaIpcMemHandle_t) == Handle{}.size());
-
-std::size_t ipc_size(std::size_t bytes) {
-    if (bytes > std::numeric_limits<std::size_t>::max() - (alignment - 1)) {
-        throw std::overflow_error("CUDA IPC allocation size overflows after rounding");
-    }
-    return (bytes + alignment - 1) / alignment * alignment;
-}
 
 } // namespace
 
@@ -57,11 +49,11 @@ struct Producer::Impl {
     bool event_mode() const { return options.sync_mode == SyncMode::IpcEvents; }
 
     void free_exports() {
-        if (data == nullptr && events.owned == nullptr) {
+        if (data == nullptr && events[0].owned == nullptr && events[1].owned == nullptr) {
             return;
         }
         check_cuda(cudaSetDevice(device), "cudaSetDevice");
-        events.close_export();
+        for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].close_export();
         if (data != nullptr) {
             check_cuda(cudaFree(data), "cudaFree(export)");
             data = nullptr;
@@ -73,10 +65,10 @@ struct Producer::Impl {
             return;
         }
         try {
-            if (events.stream || events.imported) {
+            if (has_event_state()) {
                 check_cuda(cudaSetDevice(device), "cudaSetDevice");
-                events.drain();
-                events.close_import();
+                drain_events();
+                for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].close_import();
             }
         } catch (const std::exception& error) {
             cleanup_safe = false;
@@ -85,11 +77,28 @@ struct Producer::Impl {
         sender->abort(reason, cleanup_safe);
     }
 
+    bool has_event_state() const {
+        for (const auto& event : events) {
+            if (event.stream || event.imported || event.owned) return true;
+        }
+        return false;
+    }
+
+    void drain_events() {
+        for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].drain();
+    }
+
     void complete_done() {
-        if (done_pending) {
-            check_cuda(cudaSetDevice(device), "cudaSetDevice");
-            complete_event(events.imported);
-            done_pending = false;
+        check_cuda(cudaSetDevice(device), "cudaSetDevice");
+        for (std::size_t i = 0; i < options.queue_depth; ++i) {
+            if (slot_last_sequence[i] != 0 && completed_sequence[i] < slot_last_sequence[i]) {
+                if (options.queue_depth == 2 &&
+                    slot_last_sequence[i] > sender->last_published_sequence()) {
+                    throw std::logic_error("completion requested for an unrecorded done generation");
+                }
+                complete_event(events[i].imported);
+                completed_sequence[i] = slot_last_sequence[i];
+            }
         }
     }
 
@@ -120,8 +129,11 @@ struct Producer::Impl {
     void* data = nullptr;
     std::unique_ptr<Listener> listener;
     std::optional<Sender> sender;
-    IpcEvents events;
-    bool done_pending = false;
+    std::array<IpcEvents, max_queue_depth> events{};
+    std::array<std::uint64_t, max_queue_depth> slot_last_sequence{};
+    std::array<std::uint64_t, max_queue_depth> done_waited_sequence{};
+    std::array<std::uint64_t, max_queue_depth> completed_sequence{};
+    std::size_t allocation_bytes = 0;
     bool cleanup_safe = true;
     bool aborted = false;
     bool closed = false;
@@ -131,15 +143,29 @@ Producer::Producer(const std::string& socket_path, std::size_t capacity_bytes, i
                    Options options)
     : impl_(std::make_unique<Impl>(device_id, capacity_bytes, options)) {
     check_timeout(options.timeout);
-    check_capacity(capacity_bytes, options.max_capacity_bytes);
-    const auto bytes = ipc_size(capacity_bytes);
+    if (options.queue_depth != 1 && options.queue_depth != 2) {
+        throw std::invalid_argument("queue_depth must be 1 or 2");
+    }
+    if (options.queue_depth == 2 && options.sync_mode != SyncMode::IpcEvents) {
+        throw std::invalid_argument("queue_depth 2 requires IpcEvents");
+    }
+    const auto stride = aligned_slot_stride(capacity_bytes);
+    const auto bytes = ipc_allocation_size(capacity_bytes, options.queue_depth);
+    check_event_layout(capacity_bytes, stride, options.queue_depth,
+                       options.max_capacity_bytes, options.max_allocation_bytes);
+    impl_->allocation_bytes = bytes;
+    impl_->offer.stride = stride;
+    impl_->offer.depth = static_cast<std::uint8_t>(options.queue_depth);
     impl_->offer.uuid = device_uuid(device_id);
     check_cuda(cudaMalloc(&impl_->data, bytes), "cudaMalloc(export)");
     cudaIpcMemHandle_t handle{};
     check_cuda(cudaIpcGetMemHandle(&handle, impl_->data), "cudaIpcGetMemHandle");
     std::memcpy(impl_->offer.handle.data(), &handle, sizeof(handle));
     if (impl_->event_mode()) {
-        impl_->offer.ready_event = impl_->events.create();
+        for (std::size_t i = 0; i < options.queue_depth; ++i) {
+            impl_->offer.ready_events[i] = impl_->events[i].create();
+        }
+        impl_->offer.ready_event = impl_->offer.ready_events[0];
     }
     impl_->listener = std::make_unique<Listener>(socket_path);
 }
@@ -155,19 +181,22 @@ void Producer::accept() {
     const auto timeout = impl_->options.timeout;
     auto socket = listener->accept(Clock::now() + timeout, &peer_pid);
     impl_->listener = std::move(listener);
-    impl_->sender.emplace(std::move(socket), timeout, impl_->event_mode());
+    impl_->sender.emplace(std::move(socket), timeout, impl_->event_mode(),
+                          impl_->options.queue_depth == 2);
     impl_->run([&](auto& sender) {
         std::optional<PtracePeer> permission;
         if (impl_->options.allow_peer_ptrace) {
             permission.emplace(peer_pid);
         }
-        const auto done = sender.open(impl_->offer, true);
+        EventHandles done{};
+        if (impl_->options.queue_depth == 2) done = sender.open_slots(impl_->offer, true);
+        else done[0] = sender.open(impl_->offer, true);
         if (permission) {
             permission->revoke();
         }
         if (impl_->event_mode()) {
             check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
-            impl_->events.open(done);
+            for (std::size_t i = 0; i < impl_->options.queue_depth; ++i) impl_->events[i].open(done[i]);
             sender.established();
         }
     });
@@ -181,33 +210,37 @@ Buffer Producer::acquire() {
 }
 
 Buffer Producer::acquire(cudaStream_t stream) {
-    if (impl_->event_mode()) {
-        impl_->events.check_stream(stream);
-    }
+    if (impl_->event_mode()) for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+        impl_->events[i].check_stream(stream);
+    std::size_t slot = 0;
     impl_->run([&](auto& sender) {
-        sender.acquire();
+        slot = sender.acquire();
         if (impl_->event_mode()) {
             check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
-            impl_->events.bind(stream);
-            if (impl_->done_pending) {
-                wait_event(stream, impl_->events.imported);
+            impl_->events[slot].bind(stream);
+            const auto previous = impl_->slot_last_sequence[slot];
+            if (previous != 0 && impl_->completed_sequence[slot] < previous &&
+                impl_->done_waited_sequence[slot] < previous) {
+                wait_event(stream, impl_->events[slot].imported);
+                impl_->done_waited_sequence[slot] = previous;
             }
         }
     });
-    return {impl_->data, impl_->offer.capacity};
+    auto* slot_data = static_cast<std::uint8_t*>(impl_->data) + slot * impl_->offer.stride;
+    return {slot_data, impl_->offer.capacity};
 }
 
 void Producer::publish(std::size_t bytes, cudaStream_t stream) {
     impl_->channel().check_publish(bytes);
-    if (impl_->event_mode()) {
-        impl_->events.check_stream(stream);
-    }
+    if (impl_->event_mode()) for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+        impl_->events[i].check_stream(stream);
     impl_->run([&](auto& sender) {
         check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
         if (impl_->event_mode()) {
-            impl_->events.bind(stream);
-            record_event(impl_->events.owned, stream);
-            impl_->done_pending = true;
+            const auto slot = static_cast<std::size_t>((sender.acquired_sequence() - 1) % impl_->options.queue_depth);
+            impl_->events[slot].bind(stream);
+            record_event(impl_->events[slot].owned, stream);
+            impl_->slot_last_sequence[slot] = sender.acquired_sequence();
         } else {
             check_cuda(cudaStreamSynchronize(stream), "cudaStreamSynchronize(publish)");
         }
@@ -218,8 +251,18 @@ void Producer::publish(std::size_t bytes, cudaStream_t stream) {
 void Producer::wait() {
     impl_->run([&](auto& sender) {
         sender.wait();
-        impl_->complete_done();
+        if (impl_->event_mode()) impl_->complete_done();
     });
+}
+
+ProducerMetrics Producer::metrics() const noexcept {
+    if (!impl_->sender) return {};
+    const auto value = impl_->sender->metrics();
+    return {value.acquire_ack_waits, value.acquire_ack_wait_ns,
+            value.acquire_ack_wait_max_ns, value.full_queue_acquires,
+            value.max_unacknowledged, impl_->offer.capacity, impl_->offer.stride,
+            impl_->allocation_bytes, impl_->options.queue_depth,
+            impl_->event_mode() ? 2 * impl_->options.queue_depth : 0};
 }
 
 void Producer::close() {
@@ -229,8 +272,9 @@ void Producer::close() {
                 sender.wait();
                 impl_->complete_done();
                 check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
-                impl_->events.drain();
-                impl_->events.close_import();
+                impl_->drain_events();
+                for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+                    impl_->events[i].close_import();
                 sender.close();
                 impl_->closed = true;
                 impl_->free_exports();
@@ -254,7 +298,8 @@ bool Producer::export_pending() const noexcept {
 struct Consumer::Impl {
     Impl(const std::string& path, int device, Options options)
         : device(device), options(options),
-          receiver(connect(path, options.timeout), options.timeout, event_mode()) {}
+          receiver(connect(path, options.timeout), options.timeout, event_mode(),
+                   options.queue_depth == 2) {}
 
     ~Impl() { abort("consumer left before orderly close"); }
 
@@ -266,10 +311,18 @@ struct Consumer::Impl {
     bool event_mode() const { return options.sync_mode == SyncMode::IpcEvents; }
 
     void open() {
-        const auto offer = receiver.offer(true, options.max_capacity_bytes);
+        if (options.queue_depth != 1 && options.queue_depth != 2)
+            throw std::invalid_argument("queue_depth must be 1 or 2");
+        if (options.queue_depth == 2 && options.sync_mode != SyncMode::IpcEvents)
+            throw std::invalid_argument("queue_depth 2 requires IpcEvents");
+        const auto offer = receiver.offer(true, options.max_capacity_bytes,
+                                          options.max_allocation_bytes);
+        if (offer.depth != options.queue_depth)
+            throw std::runtime_error("producer and consumer queue depths differ");
         if (offer.uuid != device_uuid(device)) {
             throw std::runtime_error("consumer device UUID differs from producer device UUID");
         }
+        slot_stride = offer.depth == 2 ? offer.stride : aligned_slot_stride(offer.capacity);
         cudaIpcMemHandle_t handle{};
         std::memcpy(&handle, offer.handle.data(), sizeof(handle));
         void* mapped = nullptr;
@@ -277,8 +330,13 @@ struct Consumer::Impl {
                    "cudaIpcOpenMemHandle");
         data = mapped;
         if (event_mode()) {
-            events.open(offer.ready_event);
-            receiver.opened(events.create());
+            EventHandles done{};
+            for (std::size_t i = 0; i < options.queue_depth; ++i) {
+                events[i].open(options.queue_depth == 2 ? offer.ready_events[i] : offer.ready_event);
+                done[i] = events[i].create();
+            }
+            if (options.queue_depth == 2) receiver.opened_slots(done);
+            else receiver.opened(done[0]);
         } else {
             receiver.opened();
         }
@@ -299,10 +357,10 @@ struct Consumer::Impl {
             }
             bool drained = false;
             try {
-                if (data || events.owned || events.imported || events.stream) {
+                if (data || has_event_state()) {
                     check_cuda(cudaSetDevice(device), "cudaSetDevice");
-                    events.drain();
-                    events.close_import();
+                    drain_events();
+                    for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].close_import();
                     unmap();
                 }
                 drained = true;
@@ -312,7 +370,7 @@ struct Consumer::Impl {
             receiver.abort(drained, reason);
             if (drained && !receiver.export_pending()) {
                 try {
-                    events.close_export();
+                    for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].close_export();
                 } catch (const std::exception& error) {
                     std::fprintf(stderr, "consumer cleanup: %s\n", error.what());
                 }
@@ -326,6 +384,17 @@ struct Consumer::Impl {
             }
         }
         receiver.abort(data == nullptr, reason);
+    }
+
+    bool has_event_state() const {
+        for (const auto& event : events) {
+            if (event.stream || event.imported || event.owned) return true;
+        }
+        return false;
+    }
+
+    void drain_events() {
+        for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].drain();
     }
 
     template<class Operation>
@@ -343,7 +412,9 @@ struct Consumer::Impl {
     Receiver receiver;
     void* data = nullptr;
     bool borrowed = false;
-    IpcEvents events;
+    std::array<IpcEvents, max_queue_depth> events{};
+    std::size_t slot_stride = 0;
+    std::size_t borrowed_slot = 0;
     bool needs_setup = true;
     bool aborted = false;
     bool closed = false;
@@ -369,9 +440,8 @@ std::optional<Message> Consumer::receive(cudaStream_t stream) {
     if (impl_->borrowed) {
         throw std::logic_error("release the current message before receiving another");
     }
-    if (impl_->event_mode()) {
-        impl_->events.check_stream(stream);
-    }
+    if (impl_->event_mode()) for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+        impl_->events[i].check_stream(stream);
     return impl_->run([&]() -> std::optional<Message> {
         if (impl_->event_mode() && std::exchange(impl_->needs_setup, false)) {
             impl_->open();
@@ -382,24 +452,26 @@ std::optional<Message> Consumer::receive(cudaStream_t stream) {
         }
         if (impl_->event_mode()) {
             check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
-            impl_->events.bind(stream);
-            wait_event(stream, impl_->events.imported);
+            const auto slot = static_cast<std::size_t>(ready->slot);
+            impl_->events[slot].bind(stream);
+            wait_event(stream, impl_->events[slot].imported);
+            impl_->borrowed_slot = slot;
         }
         impl_->borrowed = true;
-        return Message{impl_->data, ready->bytes, ready->sequence};
+        auto* slot_data = static_cast<std::uint8_t*>(impl_->data) + ready->slot * impl_->slot_stride;
+        return Message{slot_data, ready->bytes, ready->sequence};
     });
 }
 
 void Consumer::release(cudaStream_t stream) {
     impl_->receiver.check_release();
-    if (impl_->event_mode()) {
-        impl_->events.check_stream(stream);
-    }
+    if (impl_->event_mode()) for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+        impl_->events[i].check_stream(stream);
     impl_->run([&] {
         check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
         if (impl_->event_mode()) {
-            impl_->events.bind(stream);
-            record_event(impl_->events.owned, stream);
+            impl_->events[impl_->borrowed_slot].bind(stream);
+            record_event(impl_->events[impl_->borrowed_slot].owned, stream);
         } else {
             check_cuda(cudaStreamSynchronize(stream), "cudaStreamSynchronize(release)");
         }
@@ -413,10 +485,12 @@ void Consumer::close() {
     impl_->run([&] {
         if (impl_->event_mode() && !impl_->closed) {
             check_cuda(cudaSetDevice(impl_->device), "cudaSetDevice");
-            impl_->events.drain();
-            impl_->events.close_import();
+            impl_->drain_events();
+            for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+                impl_->events[i].close_import();
             impl_->unmap();
-            impl_->events.close_export();
+            for (std::size_t i = 0; i < impl_->options.queue_depth; ++i)
+                impl_->events[i].close_export();
             impl_->receiver.close();
             impl_->closed = true;
             return;

@@ -31,7 +31,7 @@ def recv_exact(peer, size):
     return data
 
 
-def wrong_uuid(build_dir, device, staged, events=False):
+def wrong_uuid(build_dir, device, staged, events=False, queue_depth=1):
     with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
         path = str(Path(directory) / "channel.sock")
         with socket.socket(socket.AF_UNIX) as server:
@@ -43,19 +43,25 @@ def wrong_uuid(build_dir, device, staged, events=False):
                 cmd.append("--staged")
             if events:
                 cmd.append("--events")
+                if queue_depth == 2:
+                    cmd += ["--queue-depth", "2"]
             with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
                 try:
                     peer, _ = server.accept()
                     with peer:
                         peer.settimeout(5)
-                        hello = struct.pack("!Q", 4096) + bytes(16 if staged else 144 if events else 80)
-                        peer.sendall(struct.pack("!BBH", 2 if events else 1, 1, len(hello)) + hello)
+                        if events and queue_depth == 2:
+                            hello = (struct.pack("!QQB", 4096, 4096, 2) + bytes(16 + 64 + 128))
+                        else:
+                            hello = struct.pack("!Q", 4096) + bytes(16 if staged else 144 if events else 80)
+                        version_num = 3 if events and queue_depth == 2 else 2 if events else 1
+                        peer.sendall(struct.pack("!BBH", version_num, 1, len(hello)) + hello)
                         version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
                         if events:
-                            if (version, kind, size) != (2, 9, 0):
+                            if (version, kind, size) != (version_num, 9, 0):
                                 raise RuntimeError("expected RELEASED after refusing mismatched UUID")
                             version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
-                        if (version, kind) != ((2, 7) if events else (1, 6)) or size > 256:
+                        if (version, kind) != ((version_num, 7) if events else (1, 6)) or size > 256:
                             raise RuntimeError("missing diagnostic after refusing mismatched UUID")
                         message = recv_exact(peer, size)
                         if b"device UUID differs" not in message:
@@ -69,10 +75,12 @@ def wrong_uuid(build_dir, device, staged, events=False):
                         worker.wait(timeout=5)
 
 
-def rejected_done_handle(build_dir, device):
+def rejected_done_handle(build_dir, device, queue_depth=1):
     with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
         path = Path(directory) / "channel.sock"
         cmd = [str(build_dir / "producer"), "--socket", str(path), "--device", str(device), "--events"]
+        if queue_depth == 2:
+            cmd += ["--queue-depth", "2"]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
             try:
                 deadline = time.monotonic() + 5
@@ -83,16 +91,19 @@ def rejected_done_handle(build_dir, device):
                 with socket.socket(socket.AF_UNIX) as peer:
                     peer.settimeout(5)
                     peer.connect(str(path))
-                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (2, 1, 152):
+                    version_num = 3 if queue_depth == 2 else 2
+                    hello_size = 225 if queue_depth == 2 else 152
+                    opened_size = 128 if queue_depth == 2 else 64
+                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (version_num, 1, hello_size):
                         raise RuntimeError("invalid event HELLO")
-                    recv_exact(peer, 152)
-                    peer.sendall(struct.pack("!BBH", 2, 2, 64) + bytes(64))
-                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (2, 9, 0):
+                    recv_exact(peer, hello_size)
+                    peer.sendall(struct.pack("!BBH", version_num, 2, opened_size) + bytes(opened_size))
+                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (version_num, 9, 0):
                         raise RuntimeError("producer did not certify that no done import remains")
                     version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
-                    if (version, kind) != (2, 7) or b"cudaIpcOpenEventHandle" not in recv_exact(peer, size):
+                    if (version, kind) != (version_num, 7) or b"cudaIpcOpenEventHandle" not in recv_exact(peer, size):
                         raise RuntimeError("producer did not report the event import failure")
-                    peer.sendall(struct.pack("!BBH", 2, 9, 0))
+                    peer.sendall(struct.pack("!BBH", version_num, 9, 0))
                 log, _ = worker.communicate(timeout=5)
                 if worker.returncode != 1 or b"cudaIpcOpenEventHandle" not in log:
                     raise RuntimeError(f"producer failed to exit after bad done handle: {log!r}")
@@ -106,6 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--device", type=int, default=0)
+    parser.add_argument("--queue-depth", type=int, choices=(1, 2), default=1)
     transport = parser.add_mutually_exclusive_group()
     transport.add_argument("--staged", action="store_true")
     transport.add_argument("--events", action="store_true")
@@ -117,12 +129,15 @@ def main():
         parser.error("--allow-peer-ptrace requires CUDA IPC")
     if args.expect_memory_import_failure and (not args.events or args.allow_peer_ptrace):
         parser.error("expected memory import failure requires --events without --allow-peer-ptrace")
+    if args.queue_depth == 2 and not args.events:
+        parser.error("--queue-depth 2 requires --events")
     interrupt_on_term()
     build_dir = args.build_dir.resolve()
 
     def run(**options):
         return run_pair(build_dir, device=args.device, staged=args.staged,
-                        allow_peer_ptrace=args.allow_peer_ptrace, events=args.events, **options)
+                        allow_peer_ptrace=args.allow_peer_ptrace, events=args.events,
+                        queue_depth=args.queue_depth, **options)
 
     if args.expect_memory_import_failure:
         result = run(size=1, count=1, limit=10)
@@ -138,17 +153,20 @@ def main():
     expect_failure(run(size=1, capacity=(256 << 20) + 1, count=1), "producer", "logical capacity")
     expect_failure(run(size=1, count=1, consumer_device=2**31 - 1),
                    "consumer", "cudaErrorInvalidDevice")
-    wrong_uuid(build_dir, args.device, args.staged, args.events)
+    wrong_uuid(build_dir, args.device, args.staged, args.events, args.queue_depth)
     print("PASS invalid payload, capacity, CUDA device and physical device identity")
     if args.events:
         rejected_done_handle(build_dir, args.device)
+        if args.queue_depth == 2:
+            rejected_done_handle(build_dir, args.device, 2)
         print("PASS rejected done handle after exposure and confirmed cleanup")
 
     if args.failure_only:
         return 0
 
     if args.events:
-        for size, count in ((1, 0), (1, 1), (4099, 10000), (64 << 10, 32), (1 << 20, 16)):
+        for size, count in ((1, 0), (1, 1), (4099, 2), (4099, 3),
+                            (4099, 10000), (64 << 10, 32), (1 << 20, 16)):
             result = run(size=size, count=count, limit=30)
             if not result.ok or f"verified {count} messages" not in result.consumer_log.splitlines():
                 show(result)
@@ -158,6 +176,8 @@ def main():
     for size, capacity, count, delay in ((1, 4096, 2, 0), (4099, 4099, 100, 0),
                                          (4099, 4099, 4, 80), (256 << 20, 256 << 20, 2, 0),
                                          (4099, 4099, 10, 0)):
+        if args.queue_depth == 2 and capacity == (256 << 20):
+            continue
         result = run(size=size, capacity=capacity, count=count, delay_ms=delay,
                      timings=True, timeout_ms=10000, limit=30)
         timed = measurements(result, count, 0)

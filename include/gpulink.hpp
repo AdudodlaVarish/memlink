@@ -19,6 +19,23 @@ struct Options {
     // Producer only. Temporarily permit the trusted consumer to ptrace this process during IPC setup.
     bool allow_peer_ptrace = false;
     SyncMode sync_mode = SyncMode::Host;
+    // Only 1 or 2. Depth two is experimental and requires IpcEvents.
+    std::size_t queue_depth = 1;
+    // Caps the rounded exported allocation, independently of per-slot capacity.
+    std::size_t max_allocation_bytes = 256 * 1024 * 1024;
+};
+
+struct ProducerMetrics {
+    std::uint64_t acquire_ack_waits = 0;
+    std::uint64_t acquire_ack_wait_ns = 0;
+    std::uint64_t acquire_ack_wait_max_ns = 0;
+    std::uint64_t full_queue_acquires = 0;
+    std::uint64_t max_unacknowledged = 0;
+    std::size_t logical_capacity_bytes = 0;
+    std::size_t slot_stride_bytes = 0;
+    std::size_t allocation_bytes = 0;
+    std::size_t queue_depth = 1;
+    std::size_t event_count = 0;
 };
 
 struct Buffer {
@@ -49,6 +66,7 @@ public:
     void publish(std::size_t bytes, cudaStream_t stream);
     void wait(); // Wait for the last published message's GPU completion.
     void close();
+    ProducerMetrics metrics() const noexcept;
 
     // On failure, keep the exporting process alive until its importer is stopped and reaped.
     bool export_pending() const noexcept;
