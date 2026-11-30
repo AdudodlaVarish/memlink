@@ -30,6 +30,7 @@ struct Args {
     int delay_ms = 0;
     int supervisor_fd = -1;
     bool timings = false;
+    bool cumulative = false;
     bool staged = false;
     bool events() const { return options.sync_mode == gpulink::SyncMode::IpcEvents; }
 };
@@ -60,6 +61,10 @@ inline Args parse(int argc, char** argv, bool producer) {
         }
         if (producer && name == "--timings") {
             args.timings = true;
+            continue;
+        }
+        if (!producer && name == "--cumulative") {
+            args.cumulative = true;
             continue;
         }
         if (producer && name == "--allow-peer-ptrace") {

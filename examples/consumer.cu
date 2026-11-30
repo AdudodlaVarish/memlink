@@ -46,7 +46,7 @@ public:
 
     void check(std::uint64_t sequence) const {
         if (*static_cast<const unsigned*>(host_.data) != 0) {
-            throw std::runtime_error(sequence == 0 ? "payload mismatch in event IPC run" :
+            throw std::runtime_error(sequence == 0 ? "payload mismatch in verified run" :
                                      "payload mismatch at sequence " + std::to_string(sequence));
         }
     }
@@ -59,28 +59,29 @@ private:
 template<class Channel>
 void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, Verifier& verifier) {
     std::uint64_t count = 0;
-    if (args.events()) {
+    const bool cumulative = args.events() || args.cumulative;
+    if (cumulative) {
         verifier.reset(stream);
     }
     while (const auto message = channel.receive(stream)) {
         if (args.delay_ms != 0) {
             std::this_thread::sleep_for(std::chrono::milliseconds(args.delay_ms));
         }
-        if (!args.events()) {
+        if (!cumulative) {
             verifier.reset(stream);
         }
         verifier.enqueue(*message, stream);
-        if (!args.events()) {
+        if (!cumulative) {
             verifier.copy(stream);
         }
         channel.release(stream);
-        if (!args.events()) {
+        if (!cumulative) {
             verifier.check(message->sequence);
         }
         ++count;
     }
     channel.close();
-    if (args.events()) {
+    if (cumulative) {
         verifier.copy(stream);
         check_cuda(cudaStreamSynchronize(stream), "cudaStreamSynchronize(verification)");
         verifier.check(0);

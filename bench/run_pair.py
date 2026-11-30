@@ -148,6 +148,7 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
             producer += ["--capacity", str(capacity)]
         if timings:
             producer += ["--timings"]
+            consumer += ["--cumulative"]
         result = run_workers(producer, consumer, limit, bidirectional=events)
         if result.ok and sock.exists():
             result.problem = "worker left its socket pathname after orderly shutdown"
