@@ -36,6 +36,7 @@ if(GPULINK_WITH_CUDA)
     if(BUILD_TESTING)
         add_executable(cuda_event_probe tests/cuda_event_probe.cu)
         target_include_directories(cuda_event_probe PRIVATE src)
+        target_link_libraries(cuda_event_probe PRIVATE gpulink)
     endif()
 endif()
 

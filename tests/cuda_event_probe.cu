@@ -1,5 +1,6 @@
 #include <cuda_runtime.h>
 
+#include "interop_events.hpp"
 #include "ptrace_peer.hpp"
 
 #include <algorithm>
@@ -14,18 +15,18 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
+#include <vector>
 
 #include <sys/socket.h>
 #include <unistd.h>
 
 namespace {
 
-void check(cudaError_t status, const char* api) {
-    if (status != cudaSuccess) {
-        throw std::runtime_error(std::string(api) + ": " + cudaGetErrorName(status) +
-                                 " (" + cudaGetErrorString(status) + ")");
-    }
-}
+using namespace gpulink::detail;
+using std::chrono::nanoseconds;
+
+inline void check(cudaError_t status, const char* api) { check_cuda(status, api); }
 
 constexpr std::array<std::size_t, 7> sizes = {1, 3, 4096, 4099, 64 << 10, 1 << 20, (16 << 20) + 1};
 constexpr std::size_t capacity = sizes.back();
@@ -70,37 +71,8 @@ unsigned mismatch_at(const unsigned* mismatch) {
     return result;
 }
 
-void local() {
-    unsigned char* data = nullptr;
-    unsigned* mismatch = nullptr;
-    cudaStream_t writer, reader;
-    cudaEvent_t ready, done;
-    check(cudaMalloc(&data, capacity), "cudaMalloc(payload)");
-    check(cudaMalloc(&mismatch, sizeof(*mismatch)), "cudaMalloc(mismatch)");
-    check(cudaStreamCreateWithFlags(&writer, cudaStreamNonBlocking), "cudaStreamCreateWithFlags(writer)");
-    check(cudaStreamCreateWithFlags(&reader, cudaStreamNonBlocking), "cudaStreamCreateWithFlags(reader)");
-    check(cudaEventCreateWithFlags(&ready, cudaEventDisableTiming), "cudaEventCreateWithFlags(ready)");
-    check(cudaEventCreateWithFlags(&done, cudaEventDisableTiming), "cudaEventCreateWithFlags(done)");
-
-    check(cudaMemsetAsync(mismatch, 0, sizeof(*mismatch), reader), "cudaMemsetAsync(mismatch)");
-    for (unsigned sequence = 1; sequence <= iterations; ++sequence) {
-        const auto bytes = payload(sequence);
-        write<<<blocks(bytes), threads, 0, writer>>>(data, bytes, sequence);
-        check(cudaGetLastError(), "write kernel launch");
-        check(cudaEventRecord(ready, writer), "cudaEventRecord(ready)");
-        check(cudaStreamWaitEvent(reader, ready, 0), "cudaStreamWaitEvent(ready)");
-        verify<<<blocks(bytes), threads, 0, reader>>>(data, bytes, sequence, mismatch);
-        check(cudaGetLastError(), "verify kernel launch");
-        check(cudaEventRecord(done, reader), "cudaEventRecord(done)");
-        check(cudaStreamWaitEvent(writer, done, 0), "cudaStreamWaitEvent(done)");
-    }
-    check(cudaStreamSynchronize(writer), "cudaStreamSynchronize(final done wait)");
-    const auto first = mismatch_at(mismatch);
-    if (first != 0) {
-        throw std::runtime_error("payload mismatch at sequence " + std::to_string(first));
-    }
-    std::printf("PASS %u two-stream handoffs, %zu to %zu bytes\n", iterations, sizes[0], capacity);
-
+void negative_controls(unsigned char* data, unsigned* mismatch, cudaStream_t writer,
+                       cudaStream_t reader, cudaEvent_t ready) {
     // Hold the write back so reading without a ready wait deterministically sees the sentinel.
     check(cudaMemsetAsync(data, 0, 1, reader), "cudaMemsetAsync(sentinel)");
     verify<<<1, 1, 0, reader>>>(data, 1, 1, mismatch);
@@ -113,6 +85,121 @@ void local() {
         throw std::runtime_error("missing wait did not trigger the negative control");
     }
     std::puts("PASS negative control caught a read before the write");
+
+    check(cudaMemsetAsync(mismatch, 0, sizeof(*mismatch), reader), "cudaMemsetAsync(mismatch)");
+    // Force the overwrite to complete before the read when the reverse dependency is omitted.
+    write<<<1, 1, 0, writer>>>(data, 1, 2);
+    check(cudaGetLastError(), "write kernel launch (overwrite control)");
+    record_event(ready, writer);
+    wait_event(reader, ready);
+    verify<<<1, 1, 0, reader>>>(data, 1, 1, mismatch);
+    check(cudaGetLastError(), "verify kernel launch (overwrite control)");
+    check(cudaStreamSynchronize(reader), "cudaStreamSynchronize(overwritten read)");
+    if (mismatch_at(mismatch) != 1) {
+        throw std::runtime_error("missing reverse wait did not trigger the negative control");
+    }
+    std::puts("PASS negative control caught an overwrite before the read");
+}
+
+void stream_contract(cudaStream_t writer, cudaStream_t reader) {
+    IpcEvents events;
+    events.bind(writer);
+    for (const auto invalid : {cudaStream_t{}, cudaStreamLegacy, cudaStreamPerThread, reader}) {
+        try {
+            events.check_stream(invalid);
+        } catch (const std::invalid_argument&) {
+            continue;
+        }
+        throw std::runtime_error("event stream contract accepted an invalid stream");
+    }
+    std::puts("PASS explicit and fixed stream contract");
+}
+
+void local(unsigned count = iterations, std::size_t size = 0, unsigned warmup = 0,
+           bool events = true, bool latency = false) {
+    const auto setup_start = Clock::now();
+    unsigned char* data = nullptr;
+    unsigned* mismatch = nullptr;
+    cudaStream_t writer, reader;
+    cudaEvent_t ready, done;
+    check(cudaMalloc(&data, capacity), "cudaMalloc(payload)");
+    check(cudaMalloc(&mismatch, sizeof(*mismatch)), "cudaMalloc(mismatch)");
+    check(cudaStreamCreateWithFlags(&writer, cudaStreamNonBlocking), "cudaStreamCreateWithFlags(writer)");
+    check(cudaStreamCreateWithFlags(&reader, cudaStreamNonBlocking), "cudaStreamCreateWithFlags(reader)");
+    check(cudaEventCreateWithFlags(&ready, cudaEventDisableTiming), "cudaEventCreateWithFlags(ready)");
+    check(cudaEventCreateWithFlags(&done, cudaEventDisableTiming), "cudaEventCreateWithFlags(done)");
+
+    const auto setup = Clock::now() - setup_start;
+    check(cudaMemsetAsync(mismatch, 0, sizeof(*mismatch), reader), "cudaMemsetAsync(mismatch)");
+    const auto handoff = [&](unsigned sequence) {
+        const auto bytes = size == 0 ? payload(sequence) : size;
+        if (size == 0 && sequence == 3) {
+            std::this_thread::sleep_for(Timeout(10));
+        }
+        write<<<blocks(bytes), threads, 0, writer>>>(data, bytes, sequence);
+        check(cudaGetLastError(), "write kernel launch");
+        if (events) {
+            record_event(ready, writer);
+            wait_event(reader, ready);
+        } else {
+            check(cudaStreamSynchronize(writer), "cudaStreamSynchronize(writer)");
+        }
+        if (size == 0 && sequence == 2) {
+            std::this_thread::sleep_for(Timeout(10));
+        }
+        verify<<<blocks(bytes), threads, 0, reader>>>(data, bytes, sequence, mismatch);
+        check(cudaGetLastError(), "verify kernel launch");
+        if (events) {
+            record_event(done, reader);
+            if (latency) {
+                complete_event(done);
+            } else {
+                wait_event(writer, done);
+            }
+        } else {
+            check(cudaStreamSynchronize(reader), "cudaStreamSynchronize(reader)");
+        }
+    };
+    for (unsigned sequence = 1; sequence <= warmup; ++sequence) {
+        handoff(sequence);
+    }
+    check(cudaStreamSynchronize(writer), "cudaStreamSynchronize(warm-up writer)");
+    check(cudaStreamSynchronize(reader), "cudaStreamSynchronize(warm-up reader)");
+    std::vector<long long> samples;
+    if (latency) {
+        samples.reserve(count);
+    }
+    const auto start = Clock::now();
+    for (unsigned sequence = warmup + 1; sequence <= warmup + count; ++sequence) {
+        if (latency) {
+            const auto submitted = Clock::now();
+            handoff(sequence);
+            samples.push_back(std::chrono::duration_cast<nanoseconds>(Clock::now() - submitted).count());
+        } else {
+            handoff(sequence);
+        }
+    }
+    const auto submitted = Clock::now();
+    check(cudaStreamSynchronize(writer), "cudaStreamSynchronize(final done wait)");
+    const auto complete = Clock::now();
+    const auto first = mismatch_at(mismatch);
+    if (first != 0) {
+        throw std::runtime_error("payload mismatch at sequence " + std::to_string(first));
+    }
+    if (size != 0) {
+        std::printf("setup_ns %lld\nsubmit_ns %lld\ncomplete_ns %lld\n",
+                    static_cast<long long>(std::chrono::duration_cast<nanoseconds>(setup).count()),
+                    static_cast<long long>(std::chrono::duration_cast<nanoseconds>(submitted - start).count()),
+                    static_cast<long long>(std::chrono::duration_cast<nanoseconds>(complete - start).count()));
+        for (const auto sample : samples) {
+            std::printf("sample_ns %lld\n", sample);
+        }
+        std::printf("PASS verified %u warm-up and %u measured payloads\n", warmup, count);
+    } else {
+        std::printf("PASS %u two-stream handoffs, %zu to %zu bytes\n", count, sizes[0], capacity);
+        stream_contract(writer, reader);
+        negative_controls(data, mismatch, writer, reader, ready);
+    }
 
     check(cudaEventDestroy(done), "cudaEventDestroy(done)");
     check(cudaEventDestroy(ready), "cudaEventDestroy(ready)");
@@ -187,7 +274,7 @@ struct Ipc {
 
     void boundary() {
         if (events) {
-            check(cudaEventRecord(own_event, stream), "cudaEventRecord(owned IPC event)");
+            record_event(own_event, stream);
         } else {
             check(cudaStreamSynchronize(stream), "cudaStreamSynchronize(memory probe)");
         }
@@ -195,7 +282,7 @@ struct Ipc {
 
     void wait_peer() {
         if (events) {
-            check(cudaStreamWaitEvent(stream, peer_event, 0), "cudaStreamWaitEvent(imported IPC event)");
+            wait_event(stream, peer_event);
         }
     }
 
@@ -250,7 +337,7 @@ struct Ipc {
             wait_peer();
         }
         if (events && count != 0) {
-            check(cudaEventSynchronize(peer_event), "cudaEventSynchronize(final imported done event)");
+            complete_event(peer_event);
         }
         close_imports();
         send('F');
@@ -345,17 +432,172 @@ struct Ipc {
     }
 };
 
+Socket protocol_socket() {
+    const int fd = ::dup(STDIN_FILENO);
+    if (fd == -1) {
+        throw std::system_error(errno, std::generic_category(), "dup(probe socket)");
+    }
+    return Socket(fd);
+}
+
+// The all-zero memory handle is test framing only. Both roles use independent CUDA work.
+bool event_protocol(bool producer, int device, unsigned count, int delay_ms, bool bad_ack) {
+    IpcEvents events;
+    cudaStream_t stream = nullptr;
+    unsigned char* marker = nullptr;
+    std::optional<Sender> sender;
+    std::optional<Receiver> receiver;
+    const Timeout timeout(5000);
+    try {
+        const auto uuid = device_uuid(device);
+        check(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking), "cudaStreamCreateWithFlags(probe)");
+        check(cudaMalloc(&marker, 1), "cudaMalloc(probe marker)");
+        if (producer) {
+            sender.emplace(protocol_socket(), timeout, true);
+            Offer offer{1, uuid};
+            offer.ready_event = events.create();
+            events.open(sender->open(offer, true));
+            sender->established();
+            for (unsigned n = 1; n <= count; ++n) {
+                sender->acquire();
+                if (n == 1) {
+                    events.bind(stream);
+                } else {
+                    wait_event(stream, events.imported);
+                }
+                check(cudaMemsetAsync(marker, n & 255, 1, stream), "cudaMemsetAsync(producer marker)");
+                record_event(events.owned, stream);
+                sender->publish(1);
+            }
+            sender->wait();
+            if (count != 0) {
+                complete_event(events.imported);
+            }
+            events.drain();
+            events.close_import();
+            sender->close();
+        } else {
+            receiver.emplace(protocol_socket(), timeout, true);
+            const auto offer = receiver->offer(true, 1);
+            if (offer.uuid != uuid || offer.handle != Handle{}) {
+                throw std::runtime_error("invalid event-only fixture offer");
+            }
+            events.open(offer.ready_event);
+            receiver->opened(events.create());
+            unsigned received = 0;
+            while (const auto ready = receiver->receive()) {
+                if (++received == 1) {
+                    events.bind(stream);
+                }
+                wait_event(stream, events.imported);
+                check(cudaMemsetAsync(marker, received & 255, 1, stream), "cudaMemsetAsync(consumer marker)");
+                record_event(events.owned, stream);
+                if (delay_ms != 0 && received == 1) {
+                    std::this_thread::sleep_for(Timeout(delay_ms));
+                }
+                if (bad_ack) {
+                    Wire malformed(protocol_socket(), timeout, true);
+                    std::uint8_t wrong[8];
+                    put_u64(wrong, ready->sequence + 1);
+                    malformed.send(Type::ack, wrong, sizeof(wrong));
+                    throw std::runtime_error("injected bad ACK sequence");
+                }
+                receiver->release();
+            }
+            if (received != count) {
+                throw std::runtime_error("unexpected event-only handoff count");
+            }
+            events.drain();
+            events.close_import();
+            events.close_export();
+            receiver->close();
+        }
+        if (count != 0) {
+            unsigned char value = 0;
+            check(cudaMemcpy(&value, marker, 1, cudaMemcpyDeviceToHost), "cudaMemcpy(probe marker)");
+            if (value != (count & 255)) {
+                throw std::runtime_error("incomplete event-only device work");
+            }
+        }
+        events.close_export();
+        check(cudaFree(marker), "cudaFree(probe marker)");
+        check(cudaStreamDestroy(stream), "cudaStreamDestroy(probe)");
+        std::printf("PASS %u v2 event-only exchanges and teardown\n", count);
+        return true;
+    } catch (const std::exception& error) {
+        // Keep a failed exporter alive until the driver reaps the pair if release is uncertain.
+        bool released = false;
+        try {
+            events.drain();
+            events.close_import();
+            released = true;
+        } catch (const std::exception& cleanup) {
+            std::fprintf(stderr, "cleanup: %s\n", cleanup.what());
+        }
+        if (sender) {
+            sender->abort(error.what(), released);
+        }
+        if (receiver) {
+            receiver->abort(released, error.what());
+        }
+        std::fprintf(stderr, "%s\n", error.what());
+        while ((sender && sender->export_pending()) || (receiver && receiver->export_pending())) {
+            ::pause();
+        }
+        if (released) {
+            events.close_export();
+        }
+        return false;
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     try {
+        if (argc >= 2 && std::string_view(argv[1]) == "bench") {
+            if (argc != 8) {
+                throw std::invalid_argument("usage: cuda_event_probe bench host|events streaming|latency count warmup bytes device");
+            }
+            const std::string_view mode(argv[2]), policy(argv[3]);
+            const auto count = std::stoi(argv[4]);
+            const auto warmup = std::stoi(argv[5]);
+            const auto bytes = std::stoi(argv[6]);
+            if ((mode != "host" && mode != "events") || (policy != "streaming" && policy != "latency") ||
+                count < 1 || count > 1000000 || warmup < 0 || warmup > 1000000 ||
+                bytes < 1 || static_cast<std::size_t>(bytes) > capacity) {
+                throw std::invalid_argument("invalid local benchmark workload or synchronization mode");
+            }
+            check(cudaSetDevice(std::stoi(argv[7])), "cudaSetDevice");
+            local(count, bytes, warmup, mode == "events", policy == "latency");
+            return EXIT_SUCCESS;
+        }
+        if (argc == 3 && std::string_view(argv[1]) == "local") {
+            const auto count = std::stoi(argv[2]);
+            if (count < 0 || count > 1000000) {
+                throw std::invalid_argument("invalid local handoff count");
+            }
+            check(cudaSetDevice(0), "cudaSetDevice");
+            local(count);
+            return EXIT_SUCCESS;
+        }
         if (argc == 5 || argc == 6) {
             const std::string_view role(argv[1]), mode(argv[2]);
             const int count = std::stoi(argv[3]);
             if ((role != "producer" && role != "consumer") ||
-                (mode != "memory" && mode != "events" && mode != "combined") ||
                 count < 0 || count > 1000000) {
                 throw std::invalid_argument("invalid IPC probe role, mode, or count");
+            }
+            if (mode == "protocol" || mode == "bad-ack") {
+                const auto delay_ms = argc == 6 ? std::stoi(argv[5]) : 0;
+                if (delay_ms < 0 || delay_ms >= 5000 || (mode == "bad-ack" && count == 0)) {
+                    throw std::invalid_argument("invalid protocol fixture delay or handoff count");
+                }
+                return event_protocol(role == "producer", std::stoi(argv[4]), count, delay_ms,
+                                      mode == "bad-ack") ? EXIT_SUCCESS : EXIT_FAILURE;
+            }
+            if (mode != "memory" && mode != "events" && mode != "combined") {
+                throw std::invalid_argument("invalid IPC probe mode");
             }
             const pid_t consumer_pid = argc == 6 ? std::stoi(argv[5]) : 0;
             if (argc == 6 && (role != "producer" || mode == "events" || consumer_pid <= 0)) {

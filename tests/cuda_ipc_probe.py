@@ -13,8 +13,13 @@ import tempfile
 import time
 
 
-def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False):
-    left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
+def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False, delay_ms=0):
+    event_protocol = mode in ("protocol", "bad-ack")
+    allow_peer_ptrace = allow_peer_ptrace and mode in ("memory", "combined")
+    left, right = socket.socketpair(type=socket.SOCK_STREAM if event_protocol else socket.SOCK_SEQPACKET)
+    if event_protocol:
+        left.setblocking(False)
+        right.setblocking(False)
     workers = {}
     reason = None
     failure_cutoff = None
@@ -23,7 +28,9 @@ def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False):
         try:
             for role, peer in (("consumer", right), ("producer", left)):
                 command = [str(binary), role, mode, str(count), str(device)]
-                if role == "producer" and mode != "events" and allow_peer_ptrace:
+                if event_protocol:
+                    command.append(str(delay_ms))
+                elif role == "producer" and allow_peer_ptrace:
                     command.append(str(workers["consumer"].pid))
                 workers[role] = subprocess.Popen(
                     command, stdin=peer, stdout=subprocess.PIPE, stderr=logs[role],
@@ -51,7 +58,7 @@ def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False):
             for worker in workers.values():
                 worker.wait(timeout=2)
 
-        result = {"mode": mode, "count": count, "allow_peer_ptrace": allow_peer_ptrace and mode != "events",
+        result = {"mode": mode, "count": count, "allow_peer_ptrace": allow_peer_ptrace,
                   "problem": reason}
         for role, log in logs.items():
             stdout, _ = workers[role].communicate(timeout=2)
@@ -68,15 +75,18 @@ def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
-    parser.add_argument("--mode", choices=("memory", "events", "combined"))
+    parser.add_argument("--mode", choices=("memory", "events", "combined", "protocol", "bad-ack"))
     parser.add_argument("--count", type=int, default=10000)
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--deadline", type=float, default=60)
+    parser.add_argument("--delay-ms", type=int, default=0, help="delay the first v2 ACK")
     parser.add_argument("--allow-peer-ptrace", action="store_true",
                         help="temporarily allow the trusted consumer to ptrace the memory exporter")
     args = parser.parse_args()
     if not 0 <= args.count <= 1000000 or not math.isfinite(args.deadline) or args.deadline <= 0:
         parser.error("require a count in 0..1000000 and a finite positive deadline")
+    if not 0 <= args.delay_ms < 5000 or (args.delay_ms and args.mode not in ("protocol", "bad-ack")):
+        parser.error("--delay-ms requires the v2 fixture and must be below 5000")
     binary = args.build_dir.resolve() / "cuda_event_probe"
     if not binary.is_file():
         parser.error(f"build the cuda_event_probe target first ({binary})")
@@ -86,7 +96,8 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupt)
     try:
-        results = [probe(binary, mode, args.count, args.device, args.deadline, args.allow_peer_ptrace)
+        results = [probe(binary, mode, args.count, args.device, args.deadline,
+                         args.allow_peer_ptrace, args.delay_ms)
                    for mode in modes]
     except KeyboardInterrupt:
         return 130
