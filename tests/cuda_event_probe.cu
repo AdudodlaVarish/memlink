@@ -1,5 +1,7 @@
 #include <cuda_runtime.h>
 
+#include "ptrace_peer.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cerrno>
@@ -7,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -210,9 +213,13 @@ struct Ipc {
         }
     }
 
-    void run_producer(const cudaUUID_t& uuid, unsigned count) {
+    void run_producer(const cudaUUID_t& uuid, unsigned count, pid_t consumer_pid) {
         send(uuid);
         expect('U');
+        std::optional<gpulink::detail::PtracePeer> permission;
+        if (consumer_pid != 0) {
+            permission.emplace(consumer_pid);
+        }
         if (memory) {
             constexpr std::size_t alignment = 2 << 20;
             constexpr auto allocation = (capacity + alignment - 1) / alignment * alignment;
@@ -227,6 +234,9 @@ struct Ipc {
             import_event();
         }
         expect('O');
+        if (permission) {
+            permission->revoke();
+        }
         send('E');
         for (unsigned sequence = 1; sequence <= count; ++sequence) {
             if (memory) {
@@ -292,7 +302,7 @@ struct Ipc {
         }
     }
 
-    bool run(bool producer, int device, unsigned count) {
+    bool run(bool producer, int device, unsigned count, pid_t consumer_pid) {
         try {
             check(cudaSetDevice(device), "cudaSetDevice");
             cudaDeviceProp properties{};
@@ -300,7 +310,7 @@ struct Ipc {
             check(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking),
                   "cudaStreamCreateWithFlags");
             if (producer) {
-                run_producer(properties.uuid, count);
+                run_producer(properties.uuid, count, consumer_pid);
             } else {
                 run_consumer(properties.uuid, count);
             }
@@ -339,7 +349,7 @@ struct Ipc {
 
 int main(int argc, char** argv) {
     try {
-        if (argc == 5) {
+        if (argc == 5 || argc == 6) {
             const std::string_view role(argv[1]), mode(argv[2]);
             const int count = std::stoi(argv[3]);
             if ((role != "producer" && role != "consumer") ||
@@ -347,8 +357,13 @@ int main(int argc, char** argv) {
                 count < 0 || count > 1000000) {
                 throw std::invalid_argument("invalid IPC probe role, mode, or count");
             }
-            return Ipc{mode != "events", mode != "memory"}.run(role == "producer", std::stoi(argv[4]), count)
-                ? EXIT_SUCCESS : EXIT_FAILURE;
+            const pid_t consumer_pid = argc == 6 ? std::stoi(argv[5]) : 0;
+            if (argc == 6 && (role != "producer" || mode == "events" || consumer_pid <= 0)) {
+                throw std::invalid_argument("consumer PID requires a producer exporting memory");
+            }
+            const bool success = Ipc{mode != "events", mode != "memory"}.run(
+                role == "producer", std::stoi(argv[4]), count, consumer_pid);
+            return success ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         if (argc > 2) {
             throw std::invalid_argument("usage: cuda_event_probe [device] or run tests/cuda_ipc_probe.py");

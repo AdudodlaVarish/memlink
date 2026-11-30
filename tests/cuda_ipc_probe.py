@@ -13,28 +13,30 @@ import tempfile
 import time
 
 
-def probe(binary, mode, count, device, deadline):
+def probe(binary, mode, count, device, deadline, allow_peer_ptrace=False):
     left, right = socket.socketpair(type=socket.SOCK_SEQPACKET)
-    workers = []
+    workers = {}
     reason = None
     failure_cutoff = None
     with left, right, tempfile.TemporaryFile() as producer_log, tempfile.TemporaryFile() as consumer_log:
-        roles = ("producer", "consumer")
-        logs = (producer_log, consumer_log)
+        logs = {"consumer": consumer_log, "producer": producer_log}
         try:
-            for role, peer, log in zip(roles, (left, right), logs):
-                workers.append(subprocess.Popen(
-                    [str(binary), role, mode, str(count), str(device)],
-                    stdin=peer, stdout=subprocess.PIPE, stderr=log, text=True, start_new_session=True,
-                ))
+            for role, peer in (("consumer", right), ("producer", left)):
+                command = [str(binary), role, mode, str(count), str(device)]
+                if role == "producer" and mode != "events" and allow_peer_ptrace:
+                    command.append(str(workers["consumer"].pid))
+                workers[role] = subprocess.Popen(
+                    command, stdin=peer, stdout=subprocess.PIPE, stderr=logs[role],
+                    text=True, start_new_session=True,
+                )
             left.close()
             right.close()
             cutoff = time.monotonic() + deadline
-            while any(worker.poll() is None for worker in workers):
+            while any(worker.poll() is None for worker in workers.values()):
                 now = time.monotonic()
                 if failure_cutoff is None and any(
-                    worker.poll() not in (None, 0) or os.fstat(log.fileno()).st_size
-                    for worker, log in zip(workers, logs)
+                    worker.poll() not in (None, 0) or os.fstat(logs[role].fileno()).st_size
+                    for role, worker in workers.items()
                 ):
                     failure_cutoff = now + 0.5
                 if now >= cutoff or (failure_cutoff is not None and now >= failure_cutoff):
@@ -43,22 +45,23 @@ def probe(binary, mode, count, device, deadline):
                 time.sleep(0.01)
         finally:
             # Stop both workers before reaping either on a failed session.
-            for worker in workers:
+            for worker in workers.values():
                 if worker.poll() is None:
                     worker.kill()
-            for worker in workers:
+            for worker in workers.values():
                 worker.wait(timeout=2)
 
-        result = {"mode": mode, "count": count, "problem": reason}
-        for role, worker, log in zip(roles, workers, logs):
-            stdout, _ = worker.communicate(timeout=2)
+        result = {"mode": mode, "count": count, "allow_peer_ptrace": allow_peer_ptrace and mode != "events",
+                  "problem": reason}
+        for role, log in logs.items():
+            stdout, _ = workers[role].communicate(timeout=2)
             log.seek(0)
             result[role] = {
-                "status": worker.returncode,
+                "status": workers[role].returncode,
                 "stdout": stdout,
                 "stderr": log.read().decode(errors="replace"),
             }
-        result["ok"] = reason is None and all(result[role]["status"] == 0 for role in roles)
+        result["ok"] = reason is None and all(worker.returncode == 0 for worker in workers.values())
         return result
 
 
@@ -69,6 +72,8 @@ def main():
     parser.add_argument("--count", type=int, default=10000)
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--deadline", type=float, default=60)
+    parser.add_argument("--allow-peer-ptrace", action="store_true",
+                        help="temporarily allow the trusted consumer to ptrace the memory exporter")
     args = parser.parse_args()
     if not 0 <= args.count <= 1000000 or not math.isfinite(args.deadline) or args.deadline <= 0:
         parser.error("require a count in 0..1000000 and a finite positive deadline")
@@ -81,7 +86,8 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupt)
     try:
-        results = [probe(binary, mode, args.count, args.device, args.deadline) for mode in modes]
+        results = [probe(binary, mode, args.count, args.device, args.deadline, args.allow_peer_ptrace)
+                   for mode in modes]
     except KeyboardInterrupt:
         return 130
     print(json.dumps(results, indent=2))
