@@ -10,7 +10,7 @@
 namespace gpulink::detail {
 
 constexpr std::size_t max_control = 256;
-enum class Type : std::uint8_t { hello = 1, opened, ready, ack, fin, closed, error };
+enum class Type : std::uint8_t { hello = 1, opened, ready, ack, fin, closed, error, established, released };
 
 struct Frame {
     Type type;
@@ -23,19 +23,26 @@ std::uint64_t get_u64(const std::uint8_t* src);
 
 class Wire {
 public:
-    Wire(Socket socket, Timeout timeout);
+    Wire(Socket socket, Timeout timeout, bool events = false);
     void send(Type type, const void* data = nullptr, std::size_t size = 0) const;
     Frame receive() const;
     void report(Type type, std::string_view message) const noexcept;
     void write_payload(const void* data, std::size_t bytes) const;
     void read_payload(void* data, std::size_t bytes) const;
+    Frame receive_event(bool& export_pending) const;
+    void abort_event(bool released, bool& export_pending, std::string_view reason) noexcept;
+    bool events() const noexcept { return events_; }
     void reset() noexcept { socket_.reset(); }
 
 private:
     void send_until(Type type, const void* data, std::size_t size, Deadline deadline) const;
+    Frame receive_until(Deadline deadline) const;
 
     Socket socket_;
     Timeout timeout_;
+    bool events_;
+    mutable bool readable_ = true;
+    mutable bool writable_ = true;
 };
 
 using Uuid = std::array<std::uint8_t, 16>;
@@ -44,6 +51,7 @@ struct Offer {
     std::size_t capacity;
     Uuid uuid{};
     Handle handle{};
+    Handle ready_event{};
 };
 struct Ready {
     std::uint64_t sequence;
@@ -55,21 +63,22 @@ void check_timeout(Timeout timeout);
 
 class Sender {
 public:
-    Sender(Socket socket, Timeout timeout);
-    void open(const Offer& offer, bool ipc);
+    Sender(Socket socket, Timeout timeout, bool events = false);
+    Handle open(const Offer& offer, bool ipc);
+    void established();
     void acquire();
     void check_publish(std::size_t bytes) const;
     void publish(std::size_t bytes, const void* staged = nullptr);
     void wait();
     void close();
-    void abort(std::string_view reason) noexcept;
+    void abort(std::string_view reason, bool released = false) noexcept;
     bool export_pending() const noexcept { return export_pending_; }
 
 private:
     Frame expect(Type type, std::size_t size);
 
     Wire wire_;
-    enum class State { setup, idle, acquired, published, failed, closed };
+    enum class State { setup, opened, idle, acquired, published, failed, closed };
     State state_ = State::setup;
     std::size_t capacity_ = 0;
     std::uint64_t sequence_ = 1;
@@ -78,15 +87,16 @@ private:
 
 class Receiver {
 public:
-    Receiver(Socket socket, Timeout timeout);
+    Receiver(Socket socket, Timeout timeout, bool events = false);
     Offer offer(bool ipc, std::size_t maximum);
-    void opened();
+    void opened(const Handle& done_event = {});
     std::optional<Ready> receive(void* staged = nullptr);
     void check_release() const;
     void release();
     void check_close() const;
     void close();
     void abort(bool unmapped, std::string_view reason) noexcept;
+    bool export_pending() const noexcept { return export_pending_; }
 
 private:
     Wire wire_;
@@ -94,6 +104,7 @@ private:
     State state_ = State::setup;
     std::size_t capacity_ = 0;
     std::uint64_t sequence_ = 1;
+    bool export_pending_ = false;
 };
 
 } // namespace gpulink::detail

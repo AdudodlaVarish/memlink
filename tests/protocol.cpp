@@ -241,6 +241,119 @@ void staged_payload() {
     worker.get();
 }
 
+void event_handoff(bool data) {
+    auto [left, right] = pair();
+    Sender sender(std::move(left), 1s, true);
+    Receiver receiver(std::move(right), 1s, true);
+    Offer expected{7};
+    expected.uuid.back() = 5;
+    expected.handle.back() = 8;
+    expected.ready_event.back() = 9;
+    Handle done{};
+    done.back() = 10;
+    auto offering = std::async(std::launch::async, [&] { return sender.open(expected, true); });
+    const auto offer = receiver.offer(true, 7);
+    require(offer.uuid == expected.uuid && offer.handle == expected.handle &&
+            offer.ready_event == expected.ready_event, "event HELLO changed handle bytes");
+    auto opening = std::async(std::launch::async, [&] { receiver.opened(done); });
+    require(offering.get() == done, "OPENED changed done handle bytes");
+    rejects([&] { sender.acquire(); }, "idle or published");
+    require(opening.wait_for(20ms) == std::future_status::timeout, "missing ESTABLISHED gate");
+    sender.established();
+    opening.get();
+    require(sender.export_pending() && receiver.export_pending(), "missing export tracking");
+    rejects([&] { receiver.release(); }, "received buffer");
+    if (data) {
+        sender.acquire();
+        rejects([&] { sender.close(); }, "idle or published");
+        sender.publish(7);
+        auto ready = receiver.receive();
+        require(ready && ready->sequence == 1 && ready->bytes == 7, "invalid event READY");
+        rejects([&] { receiver.close(); }, "requires FIN");
+        receiver.release();
+    }
+    auto closing = std::async(std::launch::async, [&] { sender.close(); });
+    require(!receiver.receive() && !receiver.export_pending(), "FIN did not release done");
+    receiver.close();
+    closing.get();
+    require(!sender.export_pending(), "CLOSED did not release producer exports");
+}
+
+void event_failed_open(Type reply, std::size_t bytes, std::string_view error) {
+    auto [left, right] = pair();
+    Sender sender(std::move(left), 100ms, true);
+    Wire fake(std::move(right), 100ms, true);
+    std::array<std::uint8_t, 65> payload{};
+    fake.send(reply, payload.data(), bytes);
+    if (reply == Type::released && bytes == 0) {
+        fake.send(Type::error, "import failed", 13);
+    }
+    rejects([&] { sender.open(Offer{4}, true); }, error);
+    require(sender.export_pending() == (reply != Type::released || bytes != 0),
+            "bad release proof during setup");
+    rejects([&] { sender.acquire(); }, "idle or published");
+}
+
+void event_bad_hello(bool v2, std::size_t bytes, std::uint64_t capacity, std::string_view error) {
+    auto [left, right] = pair();
+    Wire fake(std::move(left), 100ms, v2);
+    Receiver receiver(std::move(right), 100ms, true);
+    std::array<std::uint8_t, 153> payload{};
+    put_u64(payload.data(), capacity);
+    fake.send(Type::hello, payload.data(), bytes);
+    rejects([&] { receiver.offer(true, 4); }, error);
+    require(!receiver.export_pending(), "unoffered done event appeared exposed");
+}
+
+void event_bad_setup_or_data(Type wrong, std::string_view error) {
+    auto [left, right] = pair();
+    Wire fake(std::move(left), 100ms, true);
+    Receiver receiver(std::move(right), 100ms, true);
+    std::uint8_t hello[152]{};
+    put_u64(hello, 4);
+    fake.send(Type::hello, hello, sizeof(hello));
+    receiver.offer(true, 4);
+    if (wrong != Type::established) {
+        fake.send(wrong);
+        rejects([&] { receiver.opened(); }, error);
+    } else {
+        fake.send(Type::established);
+        receiver.opened();
+        std::uint8_t ready[16]{};
+        put_u64(ready, 2);
+        put_u64(ready + 8, 4);
+        fake.send(Type::ready, ready, sizeof(ready));
+        rejects([&] { receiver.receive(); }, error);
+    }
+    require(receiver.export_pending(), "bad peer frame released done");
+    rejects([&] { receiver.receive(); }, "idle channel");
+}
+
+void event_partial_setup(bool consumer_exported) {
+    auto [left, right] = pair();
+    if (consumer_exported) {
+        Wire fake(std::move(left), 100ms, true);
+        Receiver receiver(std::move(right), 100ms, true);
+        std::uint8_t hello[152]{};
+        put_u64(hello, 4);
+        fake.send(Type::hello, hello, sizeof(hello));
+        receiver.offer(true, 4);
+        auto opening = std::async(std::launch::async, [&] {
+            rejects([&] { receiver.opened(); }, "peer disconnected");
+        });
+        require(fake.receive().type == Type::opened, "OPENED missing");
+        fake.reset();
+        opening.get();
+        require(receiver.export_pending(), "disconnect falsely released done");
+    } else {
+        Sender sender(std::move(left), 100ms, true);
+        const std::uint8_t partial[] = {2, 2, 0, 64, 1};
+        right.write(partial, sizeof(partial), Clock::now() + 100ms);
+        rejects([&] { sender.open(Offer{4}, true); }, "timed out");
+        require(sender.export_pending(), "partial OPENED falsely released exports");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -258,6 +371,23 @@ int main() {
         failed_open(Type::closed, "expected OPENED", true);
         failed_open(Type::hello, "timed out");
         staged_payload();
+        event_handoff(false);
+        event_handoff(true);
+        event_failed_open(Type::opened, 63, "expected OPENED");
+        event_failed_open(Type::opened, 65, "expected OPENED");
+        event_failed_open(Type::closed, 0, "expected OPENED");
+        event_failed_open(Type::released, 1, "expected RELEASED");
+        event_failed_open(Type::released, 0, "peer ERROR: import failed");
+        event_failed_open(Type::error, 0, "peer ERROR");
+        event_bad_hello(false, 88, 4, "unsupported protocol version");
+        event_bad_hello(true, 151, 4, "expected HELLO");
+        event_bad_hello(true, 153, 4, "expected HELLO");
+        event_bad_hello(true, 152, 5, "logical capacity");
+        event_bad_setup_or_data(Type::ready, "expected ESTABLISHED");
+        event_bad_setup_or_data(Type::fin, "expected ESTABLISHED");
+        event_bad_setup_or_data(Type::established, "invalid READY sequence");
+        event_partial_setup(false);
+        event_partial_setup(true);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

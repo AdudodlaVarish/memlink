@@ -10,9 +10,10 @@
 namespace gpulink::detail {
 namespace {
 
-constexpr std::uint8_t version = 1;
 constexpr std::size_t hello_prefix = 8 + Uuid{}.size();
 constexpr std::size_t hello_ipc = hello_prefix + Handle{}.size();
+constexpr std::size_t hello_events = hello_ipc + Handle{}.size();
+static_assert(hello_events <= max_control);
 
 std::string_view type_name(Type type) {
     switch (type) {
@@ -23,6 +24,8 @@ std::string_view type_name(Type type) {
     case Type::fin: return "FIN";
     case Type::closed: return "CLOSED";
     case Type::error: return "ERROR";
+    case Type::established: return "ESTABLISHED";
+    case Type::released: return "RELEASED";
     }
     return "unknown";
 }
@@ -59,7 +62,8 @@ std::uint64_t get_u64(const std::uint8_t* src) {
     return value;
 }
 
-Wire::Wire(Socket socket, Timeout timeout) : socket_(std::move(socket)), timeout_(timeout) {
+Wire::Wire(Socket socket, Timeout timeout, bool events)
+    : socket_(std::move(socket)), timeout_(timeout), events_(events) {
     check_timeout(timeout_);
 }
 
@@ -68,14 +72,19 @@ void Wire::send_until(Type type, const void* data, std::size_t size, Deadline de
         throw std::invalid_argument("control frame too large");
     }
     std::array<std::uint8_t, 4 + max_control> buf;
-    buf[0] = version;
+    buf[0] = events_ ? 2 : 1;
     buf[1] = static_cast<std::uint8_t>(type);
     buf[2] = static_cast<std::uint8_t>(size >> 8);
     buf[3] = static_cast<std::uint8_t>(size);
     if (size != 0) {
         std::memcpy(buf.data() + 4, data, size);
     }
+    if (events_ && !writable_) {
+        throw std::runtime_error("incomplete control write");
+    }
+    writable_ = false;
     socket_.write(buf.data(), 4 + size, deadline);
+    writable_ = true;
 }
 
 void Wire::send(Type type, const void* data, std::size_t size) const {
@@ -83,14 +92,21 @@ void Wire::send(Type type, const void* data, std::size_t size) const {
 }
 
 Frame Wire::receive() const {
-    const auto deadline = Clock::now() + timeout_;
+    return receive_until(Clock::now() + timeout_);
+}
+
+Frame Wire::receive_until(Deadline deadline) const {
+    if (events_ && !readable_) {
+        throw std::runtime_error("incomplete control read");
+    }
+    readable_ = false;
     std::uint8_t header[4];
     socket_.read(header, sizeof(header), deadline);
-    if (header[0] != version) {
+    if (header[0] != (events_ ? 2 : 1)) {
         throw std::runtime_error("unsupported protocol version " + std::to_string(header[0]));
     }
     if (header[1] < static_cast<unsigned>(Type::hello) ||
-        header[1] > static_cast<unsigned>(Type::error)) {
+        header[1] > static_cast<unsigned>(events_ ? Type::released : Type::error)) {
         throw std::runtime_error("unknown control message type");
     }
     const std::size_t size = (std::size_t(header[2]) << 8) | header[3];
@@ -99,7 +115,44 @@ Frame Wire::receive() const {
     }
     Frame frame{static_cast<Type>(header[1]), size, {}};
     socket_.read(frame.data.data(), size, deadline);
+    readable_ = true;
     return frame;
+}
+
+Frame Wire::receive_event(bool& export_pending) const {
+    const auto frame = receive();
+    if (frame.type == Type::released) {
+        expect_frame(frame, Type::released, 0);
+        export_pending = false;
+        // ERROR carries the reason separately, after the release certificate.
+        const auto error = receive();
+        if (error.type == Type::error) {
+            peer_error(error);
+        }
+        throw std::runtime_error("peer RELEASED without ERROR");
+    }
+    if (frame.type == Type::error) {
+        peer_error(frame);
+    }
+    return frame;
+}
+
+void Wire::abort_event(bool released, bool& export_pending, std::string_view reason) noexcept {
+    if (released) {
+        report(Type::released, {});
+    }
+    report(Type::error, reason);
+    const auto deadline = Clock::now() + std::min(timeout_, Timeout(150));
+    try {
+        while (export_pending && readable_ && socket_.fd() != -1) {
+            const auto frame = receive_until(deadline);
+            if (frame.type == Type::released && frame.size == 0) {
+                export_pending = false;
+            }
+        }
+    } catch (...) {
+    }
+    reset();
 }
 
 void Wire::report(Type type, std::string_view message) const noexcept {
@@ -134,9 +187,14 @@ void check_timeout(Timeout timeout) {
     }
 }
 
-Sender::Sender(Socket socket, Timeout timeout) : wire_(std::move(socket), timeout) {}
+Sender::Sender(Socket socket, Timeout timeout, bool events) : wire_(std::move(socket), timeout, events) {}
 
 Frame Sender::expect(Type type, std::size_t size) {
+    if (wire_.events()) {
+        const auto frame = wire_.receive_event(export_pending_);
+        expect_frame(frame, type, size);
+        return frame;
+    }
     const auto frame = wire_.receive();
     if (frame.type == Type::closed && (type == Type::closed || frame.size != 0)) {
         export_pending_ = false;
@@ -150,19 +208,41 @@ Frame Sender::expect(Type type, std::size_t size) {
     return frame;
 }
 
-void Sender::open(const Offer& offer, bool ipc) {
+Handle Sender::open(const Offer& offer, bool ipc) {
     if (state_ != State::setup) {
         throw std::logic_error("channel setup has already been attempted");
     }
+    if (wire_.events() && !ipc) {
+        throw std::logic_error("event mode requires IPC framing");
+    }
     state_ = State::failed;
     capacity_ = offer.capacity;
-    std::array<std::uint8_t, hello_ipc> payload;
+    std::array<std::uint8_t, hello_events> payload;
     put_u64(payload.data(), offer.capacity);
     std::copy(offer.uuid.begin(), offer.uuid.end(), payload.data() + 8);
     std::copy(offer.handle.begin(), offer.handle.end(), payload.data() + hello_prefix);
     export_pending_ = ipc;
+    if (wire_.events()) {
+        std::copy(offer.ready_event.begin(), offer.ready_event.end(), payload.data() + hello_ipc);
+        wire_.send(Type::hello, payload.data(), hello_events);
+        Handle done;
+        const auto frame = expect(Type::opened, done.size());
+        std::copy_n(frame.data.data(), done.size(), done.data());
+        state_ = State::opened;
+        return done;
+    }
     wire_.send(Type::hello, payload.data(), ipc ? hello_ipc : hello_prefix);
     expect(Type::opened, 0);
+    state_ = State::idle;
+    return {};
+}
+
+void Sender::established() {
+    if (state_ != State::opened) {
+        throw std::logic_error("ESTABLISHED requires a valid OPENED");
+    }
+    state_ = State::failed;
+    wire_.send(Type::established);
     state_ = State::idle;
 }
 
@@ -220,17 +300,22 @@ void Sender::close() {
     state_ = State::failed;
     wire_.send(Type::fin);
     expect(Type::closed, 0);
+    export_pending_ = false;
     state_ = State::closed;
     wire_.reset();
 }
 
-void Sender::abort(std::string_view reason) noexcept {
-    wire_.report(Type::error, reason);
-    wire_.reset();
+void Sender::abort(std::string_view reason, bool released) noexcept {
+    if (wire_.events()) {
+        wire_.abort_event(released, export_pending_, reason);
+    } else {
+        wire_.report(Type::error, reason);
+        wire_.reset();
+    }
     state_ = State::failed;
 }
 
-Receiver::Receiver(Socket socket, Timeout timeout) : wire_(std::move(socket), timeout) {}
+Receiver::Receiver(Socket socket, Timeout timeout, bool events) : wire_(std::move(socket), timeout, events) {}
 
 Offer Receiver::offer(bool ipc, std::size_t maximum) {
     if (state_ != State::setup) {
@@ -241,24 +326,36 @@ Offer Receiver::offer(bool ipc, std::size_t maximum) {
     if (frame.type == Type::error) {
         peer_error(frame);
     }
-    expect_frame(frame, Type::hello, ipc ? hello_ipc : hello_prefix);
+    if (wire_.events() && !ipc) {
+        throw std::logic_error("event mode requires IPC framing");
+    }
+    expect_frame(frame, Type::hello, wire_.events() ? hello_events : ipc ? hello_ipc : hello_prefix);
     Offer offer{get_u64(frame.data.data())};
     check_capacity(offer.capacity, maximum);
     std::copy_n(frame.data.data() + 8, offer.uuid.size(), offer.uuid.data());
     if (ipc) {
         std::copy_n(frame.data.data() + hello_prefix, offer.handle.size(), offer.handle.data());
     }
+    if (wire_.events()) {
+        std::copy_n(frame.data.data() + hello_ipc, offer.ready_event.size(), offer.ready_event.data());
+    }
     capacity_ = offer.capacity;
     state_ = State::offered;
     return offer;
 }
 
-void Receiver::opened() {
+void Receiver::opened(const Handle& done_event) {
     if (state_ != State::offered) {
         throw std::logic_error("OPENED requires a valid HELLO");
     }
     state_ = State::failed;
-    wire_.send(Type::opened);
+    if (wire_.events()) {
+        export_pending_ = true;
+        wire_.send(Type::opened, done_event.data(), done_event.size());
+        expect_frame(wire_.receive_event(export_pending_), Type::established, 0);
+    } else {
+        wire_.send(Type::opened);
+    }
     state_ = State::idle;
 }
 
@@ -270,12 +367,13 @@ std::optional<Ready> Receiver::receive(void* staged) {
         throw std::logic_error("receive requires an idle channel");
     }
     state_ = State::failed;
-    const auto frame = wire_.receive();
+    const auto frame = wire_.events() ? wire_.receive_event(export_pending_) : wire_.receive();
     if (frame.type == Type::error) {
         peer_error(frame);
     }
     if (frame.type == Type::fin) {
         expect_frame(frame, Type::fin, 0);
+        export_pending_ = false;
         state_ = State::fin;
         return std::nullopt;
     }
@@ -328,8 +426,12 @@ void Receiver::close() {
 }
 
 void Receiver::abort(bool unmapped, std::string_view reason) noexcept {
-    wire_.report(unmapped ? Type::closed : Type::error, reason);
-    wire_.reset();
+    if (wire_.events()) {
+        wire_.abort_event(unmapped, export_pending_, reason);
+    } else {
+        wire_.report(unmapped ? Type::closed : Type::error, reason);
+        wire_.reset();
+    }
     state_ = State::failed;
 }
 
