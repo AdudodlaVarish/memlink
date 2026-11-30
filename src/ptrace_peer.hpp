@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cerrno>
+#include <cstdio>
+#include <cstring>
 #include <stdexcept>
 #include <system_error>
 
@@ -19,8 +21,9 @@ public:
     }
 
     ~PtracePeer() {
-        if (active_) {
-            ::prctl(PR_SET_PTRACER, 0UL, 0UL, 0UL, 0UL);
+        if (active_ && ::prctl(PR_SET_PTRACER, 0UL, 0UL, 0UL, 0UL) == -1) {
+            std::fprintf(stderr, "prctl(PR_SET_PTRACER, revoke consumer) during cleanup: %s\n",
+                         std::strerror(errno));
         }
     }
 
