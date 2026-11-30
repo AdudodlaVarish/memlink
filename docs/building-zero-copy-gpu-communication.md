@@ -24,6 +24,6 @@ The opt-in Options::allow_peer_ptrace is off by default and scoped to setup. It 
 
 ## Evidence and limits
 
-The RTX 4060 WSL2 path passed real Host and depth-one/depth-two Event IPC payload tests with the opt-in. The historical 210-run [depth-one benchmark](../bench/results/end-to-end.md) showed lower Event IPC submission time, while completion gains varied. Depth-two pipeline results and their raw data are in [pipeline.md](../bench/results/pipeline.md). Logical throughput is not PCIe bandwidth, and two slots do not prove GPU kernel overlap.
+The RTX 4060 WSL2 path passed real Host and depth-one/depth-two Event IPC payload tests with the opt-in. The 280-session [pipeline report](../bench/results/pipeline.md) found higher depth-two submission throughput for small/medium payloads, but slightly lower 64 MiB completion throughput than depth one. A focused size sweep did not identify a stable 16 MiB peak. Nsight showed fill/verify overlap in one large-payload depth-two trace, not in the smaller traces. The result is workload-dependent; logical throughput is not PCIe bandwidth, and two slots do not guarantee overlap.
 
 CPU protocol tests, same-process ordering tests, event-only cross-process tests, and combined WSL2 payload tests cover different parts of the system. Native Linux combined correctness, cleanup, and same-environment IPC performance remain the release gate. A native RTX 4060 is sufficient; A100 is optional.

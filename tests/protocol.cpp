@@ -448,6 +448,14 @@ void event_layout_checks() {
     rejects([&] { (void)ipc_allocation_size(4, 3); }, "depth");
 }
 
+void depth_two_version_mismatch() {
+    auto [left, right] = pair();
+    Wire v3(std::move(right), 1s, true, true);
+    const std::uint8_t v2_hello[] = {2, static_cast<std::uint8_t>(Type::hello), 0, 0};
+    left.write(v2_hello, sizeof(v2_hello), Clock::now() + 1s);
+    rejects([&] { v3.receive(); }, "unsupported protocol version 2");
+}
+
 void depth_two_rejects_wrong_slot() {
     auto [left, right] = pair();
     Wire fake(std::move(left), 1s, true, true);
@@ -530,6 +538,7 @@ int main() {
         event_partial_setup(false);
         event_partial_setup(true);
         event_layout_checks();
+        depth_two_version_mismatch();
         depth_two_handoff(false);
         depth_two_handoff(true);
         depth_two_rejects_wrong_slot();
