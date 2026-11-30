@@ -52,6 +52,10 @@ inline Args parse(int argc, char** argv, bool producer) {
             args.timings = true;
             continue;
         }
+        if (producer && name == "--allow-peer-ptrace") {
+            args.options.allow_peer_ptrace = true;
+            continue;
+        }
         if (++i == argc) {
             throw std::invalid_argument(std::string("missing value for ") + flag);
         }
@@ -83,6 +87,9 @@ inline Args parse(int argc, char** argv, bool producer) {
     }
     if (args.socket.empty()) {
         throw std::invalid_argument("--socket is required");
+    }
+    if (args.staged && args.options.allow_peer_ptrace) {
+        throw std::invalid_argument("--allow-peer-ptrace requires CUDA IPC");
     }
     if (args.capacity == 0) {
         args.capacity = args.bytes;

@@ -66,14 +66,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--device", type=int, default=0)
-    parser.add_argument("--staged", action="store_true")
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument("--staged", action="store_true")
+    transport.add_argument("--allow-peer-ptrace", action="store_true")
     parser.add_argument("--failure-only", action="store_true")
     args = parser.parse_args()
     interrupt_on_term()
     build_dir = args.build_dir.resolve()
 
     def run(**options):
-        return run_pair(build_dir, device=args.device, staged=args.staged, **options)
+        return run_pair(build_dir, device=args.device, staged=args.staged,
+                        allow_peer_ptrace=args.allow_peer_ptrace, **options)
 
     expect_failure(run(size=17, capacity=16, count=1), "producer", "bytes <= capacity")
     expect_failure(run(size=1, capacity=0, count=1), "producer", "--capacity must be positive")

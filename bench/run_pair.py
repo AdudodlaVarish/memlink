@@ -98,7 +98,10 @@ def run_workers(producer_cmd, consumer_cmd, limit):
 
 
 def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
-             limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False):
+             limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False,
+             allow_peer_ptrace=False):
+    if staged and allow_peer_ptrace:
+        raise ValueError("--allow-peer-ptrace requires CUDA IPC")
     build_dir = Path(build_dir).resolve()
     with tempfile.TemporaryDirectory(prefix="gpulink-", dir="/tmp") as path:
         sock = Path(path) / "channel.sock"
@@ -111,6 +114,8 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
         if staged:
             producer += ["--staged"]
             consumer += ["--staged"]
+        if allow_peer_ptrace:
+            producer += ["--allow-peer-ptrace"]
         if capacity is not None:
             producer += ["--capacity", str(capacity)]
         if timings:
@@ -148,13 +153,16 @@ def main():
     parser.add_argument("--device", type=int, default=0)
     parser.add_argument("--timeout-ms", type=int, default=5000)
     parser.add_argument("--deadline", type=float, default=30.0)
-    parser.add_argument("--staged", action="store_true")
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument("--staged", action="store_true")
+    transport.add_argument("--allow-peer-ptrace", action="store_true",
+                           help="temporarily allow the trusted CUDA IPC consumer to ptrace the producer")
     args = parser.parse_args()
     interrupt_on_term()
     try:
         result = run_pair(args.build_dir, size=args.bytes, count=args.count,
                           capacity=args.capacity, device=args.device, timeout_ms=args.timeout_ms,
-                          limit=args.deadline, staged=args.staged)
+                          limit=args.deadline, staged=args.staged, allow_peer_ptrace=args.allow_peer_ptrace)
         show(result)
         return 0 if result.ok else 1
     except (OSError, ValueError) as error:

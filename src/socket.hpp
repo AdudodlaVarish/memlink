@@ -36,7 +36,7 @@ public:
     Listener(const Listener&) = delete;
     Listener& operator=(const Listener&) = delete;
 
-    Socket accept(Deadline deadline);
+    Socket accept(Deadline deadline, pid_t* peer_pid = nullptr);
     void reset() noexcept;
 
 private:

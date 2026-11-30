@@ -63,7 +63,7 @@ Socket new_socket() {
     return Socket(fd);
 }
 
-void verify_peer(const Socket& socket) {
+pid_t verify_peer(const Socket& socket) {
     ucred peer{};
     socklen_t size = sizeof(peer);
     if (::getsockopt(socket.fd(), SOL_SOCKET, SO_PEERCRED, &peer, &size) == -1) {
@@ -72,6 +72,7 @@ void verify_peer(const Socket& socket) {
     if (peer.uid != ::geteuid()) {
         throw std::runtime_error("Unix socket peer has a different effective UID");
     }
+    return peer.pid;
 }
 
 } // namespace
@@ -187,13 +188,16 @@ Listener::Listener(const std::string& path) {
 
 Listener::~Listener() { reset(); }
 
-Socket Listener::accept(Deadline deadline) {
+Socket Listener::accept(Deadline deadline, pid_t* peer_pid) {
     for (;;) {
         wait_fd(socket_.fd(), POLLIN, deadline, "accept");
         const int fd = ::accept4(socket_.fd(), nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
         if (fd != -1) {
             Socket peer(fd);
-            verify_peer(peer);
+            const auto pid = verify_peer(peer);
+            if (peer_pid != nullptr) {
+                *peer_pid = pid;
+            }
             socket_.reset();
             return peer;
         }

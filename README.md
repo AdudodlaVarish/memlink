@@ -14,6 +14,14 @@ python3 bench/run_pair.py
 
 The launcher starts both workers and cleans up their private socket directory. The build targets the RTX 4060. Pass `--staged` to the launcher to run the pinned host-memory baseline.
 
+On the tested WSL2 setup, the CUDA driver uses `pidfd_getfd` during memory import. Linux Yama can deny that call for separately launched processes, and CUDA reports `cudaErrorInvalidResourceHandle`. For a trusted pair, opt in to a temporary permission during setup.
+
+```sh
+python3 bench/run_pair.py --allow-peer-ptrace
+```
+
+The producer grants the connected consumer and its descendants ptrace access to the producer process until the import handshake completes or fails. This is a process-wide permission to inspect or modify producer memory while setup runs. Use it only with a trusted consumer, one opt-in handshake at a time, and without another existing `PR_SET_PTRACER` exception. The option defaults to off and requires no system-wide policy change. [Run results and diagnosis](bench/results/cuda-ipc-events.md)
+
 ## API
 
 Include [gpulink.hpp](include/gpulink.hpp) and link `gpulink`. See the [producer](examples/producer.cu) and [consumer](examples/consumer.cu) for working examples.
@@ -21,6 +29,7 @@ Include [gpulink.hpp](include/gpulink.hpp) and link `gpulink`. See the [producer
 - The producer calls `acquire()`, writes into the buffer, then calls `publish(bytes, stream)`. The slot becomes available again after the consumer releases it.
 - The consumer calls `receive()`, reads the borrowed view, then calls `release(stream)`. The supplied streams must cover all accesses to the buffer.
 - Both endpoints call `close()` explicitly. The consumer closes its mapping before the producer frees its allocation. On failure, if `export_pending()` is true, keep the exporter alive until the importer has stopped and been reaped.
+- To enable the WSL2 workaround for a trusted consumer, set `Options::allow_peer_ptrace` on the producer.
 
 The default capacity limit is 256 MiB. Each endpoint is single-threaded, and a failed session requires a fresh pair.
 
@@ -38,7 +47,7 @@ python3 tests/gpu_integration.py --staged
 python3 bench/benchmark.py --output build/benchmark.json
 ```
 
-The RTX 4060 under WSL2 passed the staged tests. CUDA rejected memory IPC imports on that setup, so native Linux IPC validation and the performance comparison remain open. [Results and raw measurements](bench/results/README.md)
+The RTX 4060 under WSL2 passed the staged tests and passed synchronous IPC with `--allow-peer-ptrace`. The GPU integration suite and benchmark accept the same option. Native Linux IPC validation and the asynchronous performance comparison remain open. [Results and raw measurements](bench/results/README.md)
 
 ### CUDA IPC event experiment
 

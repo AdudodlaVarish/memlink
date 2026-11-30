@@ -106,6 +106,8 @@ def main():
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--warmup", type=int, default=10)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--allow-peer-ptrace", action="store_true",
+                        help="temporarily allow the trusted consumer to ptrace the producer in IPC runs")
     args = parser.parse_args()
     if (not 1 <= args.count <= 1000000 or not 0 <= args.warmup <= 1000000 or
             args.repeats <= 0 or any(not 1 <= size <= 256 << 20 for size in args.sizes)):
@@ -119,6 +121,7 @@ def main():
         "environment": environment(build_dir),
         "parameters": {"sizes": args.sizes, "device": args.device, "count": args.count,
                        "warmup": args.warmup, "repeats": args.repeats,
+                       "allow_peer_ptrace": args.allow_peer_ptrace,
                        "producer_generation": "kernel writes directly into each mode's device buffer"},
         "runs": runs,
     }
@@ -128,6 +131,7 @@ def main():
             for mode in modes:
                 result = run_pair(build_dir, size=size, count=args.count, warmup=args.warmup,
                                   device=args.device, timings=True, staged=mode == "staged",
+                                  allow_peer_ptrace=args.allow_peer_ptrace and mode == "ipc",
                                   timeout_ms=10000, limit=60)
                 timed = measurements(result, args.count, args.warmup)
                 logs = asdict(result)

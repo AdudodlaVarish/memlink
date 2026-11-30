@@ -2,6 +2,7 @@
 
 #include "cuda_check.hpp"
 #include "protocol.hpp"
+#include "ptrace_peer.hpp"
 
 #include <cstring>
 #include <limits>
@@ -25,8 +26,8 @@ std::size_t ipc_size(std::size_t bytes) {
 } // namespace
 
 struct Producer::Impl {
-    Impl(int device, std::size_t capacity, Timeout timeout)
-        : device(device), offer{capacity}, timeout(timeout) {}
+    Impl(int device, std::size_t capacity, Options options)
+        : device(device), offer{capacity}, options(options) {}
 
     ~Impl() {
         const bool pending = sender && sender->export_pending();
@@ -60,7 +61,7 @@ struct Producer::Impl {
 
     int device;
     Offer offer;
-    Timeout timeout;
+    Options options;
     void* data = nullptr;
     std::unique_ptr<Listener> listener;
     std::optional<Sender> sender;
@@ -68,7 +69,7 @@ struct Producer::Impl {
 
 Producer::Producer(const std::string& socket_path, std::size_t capacity_bytes, int device_id,
                    Options options)
-    : impl_(std::make_unique<Impl>(device_id, capacity_bytes, options.timeout)) {
+    : impl_(std::make_unique<Impl>(device_id, capacity_bytes, options)) {
     check_timeout(options.timeout);
     check_capacity(capacity_bytes, options.max_capacity_bytes);
     const auto bytes = ipc_size(capacity_bytes);
@@ -87,10 +88,21 @@ void Producer::accept() {
         throw std::logic_error("accept can only be attempted once");
     }
     auto listener = std::move(impl_->listener);
-    auto socket = listener->accept(Clock::now() + impl_->timeout);
+    pid_t peer_pid{};
+    const auto timeout = impl_->options.timeout;
+    auto socket = listener->accept(Clock::now() + timeout, &peer_pid);
     impl_->listener = std::move(listener);
-    impl_->sender.emplace(std::move(socket), impl_->timeout);
-    impl_->run([&](auto& sender) { sender.open(impl_->offer, true); });
+    impl_->sender.emplace(std::move(socket), timeout);
+    impl_->run([&](auto& sender) {
+        std::optional<PtracePeer> permission;
+        if (impl_->options.allow_peer_ptrace) {
+            permission.emplace(peer_pid);
+        }
+        sender.open(impl_->offer, true);
+        if (permission) {
+            permission->revoke();
+        }
+    });
 }
 
 Buffer Producer::acquire() {

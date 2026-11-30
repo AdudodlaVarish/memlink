@@ -14,6 +14,8 @@ namespace gpulink {
 struct Options {
     std::size_t max_capacity_bytes = 256 * 1024 * 1024;
     std::chrono::milliseconds timeout{5000};
+    // Producer only. Temporarily permit the trusted consumer to ptrace this process during IPC setup.
+    bool allow_peer_ptrace = false;
 };
 
 struct Buffer {
