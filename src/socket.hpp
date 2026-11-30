@@ -21,6 +21,8 @@ public:
     static Socket connect(const std::string& path, Deadline deadline);
     void read(void* data, std::size_t size, Deadline deadline) const;
     void write(const void* data, std::size_t size, Deadline deadline) const;
+    void shutdown_write() const;
+    void expect_eof(Deadline deadline) const;
     void reset() noexcept;
 
     int fd() const noexcept { return fd_; }

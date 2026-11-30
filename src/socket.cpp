@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <climits>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <stdexcept>
@@ -155,6 +156,29 @@ void Socket::write(const void* data, std::size_t size, Deadline deadline) const 
         }
         next += n;
         size -= static_cast<std::size_t>(n);
+    }
+}
+
+void Socket::shutdown_write() const {
+    if (::shutdown(fd_, SHUT_WR) == -1) {
+        system_error("shutdown(SHUT_WR)");
+    }
+}
+
+void Socket::expect_eof(Deadline deadline) const {
+    for (;;) {
+        wait_fd(fd_, POLLIN, deadline, "terminal frame");
+        std::uint8_t byte;
+        const auto n = ::recv(fd_, &byte, 1, 0);
+        if (n == 0) {
+            return;
+        }
+        if (n > 0) {
+            throw std::runtime_error("unexpected data after terminal frame");
+        }
+        if (errno != EINTR && errno != EAGAIN) {
+            system_error("recv(terminal frame)");
+        }
     }
 }
 

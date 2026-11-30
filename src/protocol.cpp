@@ -155,6 +155,16 @@ void Wire::abort_event(bool released, bool& export_pending, std::string_view rea
     reset();
 }
 
+void Wire::finish_output() {
+    writable_ = false;
+    socket_.shutdown_write();
+}
+
+void Wire::finish_input() {
+    readable_ = false;
+    socket_.expect_eof(Clock::now() + timeout_);
+}
+
 void Wire::report(Type type, std::string_view message) const noexcept {
     if (socket_.fd() == -1) {
         return;
@@ -299,6 +309,9 @@ void Sender::close() {
     wait();
     state_ = State::failed;
     wire_.send(Type::fin);
+    if (wire_.events()) {
+        wire_.finish_output();
+    }
     expect(Type::closed, 0);
     export_pending_ = false;
     state_ = State::closed;
@@ -322,7 +335,7 @@ Offer Receiver::offer(bool ipc, std::size_t maximum) {
         throw std::logic_error("channel setup has already been attempted");
     }
     state_ = State::failed;
-    const auto frame = wire_.receive();
+    const auto frame = wire_.events() ? wire_.receive_event(export_pending_) : wire_.receive();
     if (frame.type == Type::error) {
         peer_error(frame);
     }
@@ -373,6 +386,9 @@ std::optional<Ready> Receiver::receive(void* staged) {
     }
     if (frame.type == Type::fin) {
         expect_frame(frame, Type::fin, 0);
+        if (wire_.events()) {
+            wire_.finish_input();
+        }
         export_pending_ = false;
         state_ = State::fin;
         return std::nullopt;

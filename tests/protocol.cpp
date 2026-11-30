@@ -305,7 +305,7 @@ void event_bad_hello(bool v2, std::size_t bytes, std::uint64_t capacity, std::st
     require(!receiver.export_pending(), "unoffered done event appeared exposed");
 }
 
-void event_bad_setup_or_data(Type wrong, std::string_view error) {
+void event_bad_setup_or_data(Type wrong, std::string_view error, bool duplicate = false) {
     auto [left, right] = pair();
     Wire fake(std::move(left), 100ms, true);
     Receiver receiver(std::move(right), 100ms, true);
@@ -319,14 +319,43 @@ void event_bad_setup_or_data(Type wrong, std::string_view error) {
     } else {
         fake.send(Type::established);
         receiver.opened();
-        std::uint8_t ready[16]{};
-        put_u64(ready, 2);
-        put_u64(ready + 8, 4);
-        fake.send(Type::ready, ready, sizeof(ready));
+        if (duplicate) {
+            fake.send(Type::fin);
+            fake.send(Type::fin);
+            fake.finish_output();
+        } else {
+            std::uint8_t ready[16]{};
+            put_u64(ready, 2);
+            put_u64(ready + 8, 4);
+            fake.send(Type::ready, ready, sizeof(ready));
+        }
         rejects([&] { receiver.receive(); }, error);
     }
     require(receiver.export_pending(), "bad peer frame released done");
     rejects([&] { receiver.receive(); }, "idle channel");
+}
+
+void event_duplicate_ack() {
+    auto [left, right] = pair();
+    Sender sender(std::move(left), 100ms, true);
+    Wire fake(std::move(right), 100ms, true);
+    Handle done{};
+    fake.send(Type::opened, done.data(), done.size());
+    sender.open(Offer{4}, true);
+    sender.established();
+    sender.acquire();
+    sender.publish(4);
+    std::uint8_t ack[8];
+    put_u64(ack, 1);
+    fake.send(Type::ack, ack, sizeof(ack));
+    sender.acquire();
+    sender.publish(4);
+    fake.send(Type::ack, ack, sizeof(ack));
+    rejects([&] { sender.wait(); }, "invalid ACK sequence");
+    require(sender.export_pending(), "duplicate ACK released exports");
+    fake.send(Type::released);
+    sender.abort("invalid ACK sequence", true);
+    require(!sender.export_pending(), "cooperative release did not clear producer exports");
 }
 
 void event_partial_setup(bool consumer_exported) {
@@ -386,6 +415,8 @@ int main() {
         event_bad_setup_or_data(Type::ready, "expected ESTABLISHED");
         event_bad_setup_or_data(Type::fin, "expected ESTABLISHED");
         event_bad_setup_or_data(Type::established, "invalid READY sequence");
+        event_bad_setup_or_data(Type::established, "unexpected data after terminal frame", true);
+        event_duplicate_ack();
         event_partial_setup(false);
         event_partial_setup(true);
     } catch (const std::exception& error) {

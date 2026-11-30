@@ -31,6 +31,8 @@ public:
     void read_payload(void* data, std::size_t bytes) const;
     Frame receive_event(bool& export_pending) const;
     void abort_event(bool released, bool& export_pending, std::string_view reason) noexcept;
+    void finish_output();
+    void finish_input();
     bool events() const noexcept { return events_; }
     void reset() noexcept { socket_.reset(); }
 
