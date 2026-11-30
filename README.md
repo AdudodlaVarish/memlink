@@ -14,7 +14,7 @@ python3 bench/run_pair.py
 
 The launcher starts both workers and cleans up their private socket directory. The build targets the RTX 4060. Pass `--staged` to the launcher to run the pinned host-memory baseline.
 
-On the tested WSL2 setup, the CUDA driver uses `pidfd_getfd` during memory import. Linux Yama can deny that call for separately launched processes, and CUDA reports `cudaErrorInvalidResourceHandle`. For a trusted pair, opt in to a temporary permission during setup.
+On WSL2, use the opt-in below if the CUDA memory import fails with `cudaErrorInvalidResourceHandle` and the consumer is trusted.
 
 ```sh
 python3 bench/run_pair.py --allow-peer-ptrace
@@ -47,19 +47,4 @@ python3 tests/gpu_integration.py --staged
 python3 bench/benchmark.py --output build/benchmark.json
 ```
 
-The RTX 4060 under WSL2 passed the staged tests and passed synchronous IPC with `--allow-peer-ptrace`. The GPU integration suite and benchmark accept the same option. Native Linux IPC validation and the asynchronous performance comparison remain open. [Results and raw measurements](bench/results/README.md)
-
-### CUDA IPC event experiment
-
-The standalone probe exercises repeated event reuse before the event protocol is added to `gpulink`. Use a build with `BUILD_TESTING=ON`. Run the same-process test first, then the two-process test on a native Linux GPU allocation. Set `CMAKE_CUDA_ARCHITECTURES=80` for an A100 build.
-
-```sh
-cmake --build build --target cuda_event_probe
-timeout 30s build/cuda_event_probe
-python3 tests/cuda_ipc_probe.py --mode combined --count 0
-python3 tests/cuda_ipc_probe.py
-```
-
-The Python driver reports memory-only, events-only and combined IPC results separately, with both workers' diagnostics and a wall-clock deadline for each pair. The combined run checks every payload and is the prerequisite for integrating asynchronous synchronization. [Experiment notes and results](bench/results/cuda-ipc-events.md)
-
-On WSL2, the standalone combined probe also passed with `python3 tests/cuda_ipc_probe.py --mode combined --allow-peer-ptrace`.
+The GPU integration suite and benchmark also accept `--allow-peer-ptrace`. The standalone event probe has separate build and run instructions. [Benchmark results](bench/results/README.md), [CUDA IPC event experiment](bench/results/cuda-ipc-events.md)
