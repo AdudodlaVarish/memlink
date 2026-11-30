@@ -1,0 +1,323 @@
+{
+  "environment": {
+    "nsys_version": "NVIDIA Nsight Systems version 2026.3.2.476-263238834031v0",
+    "source_commit": "0a9d6ae7438c916dad4fe41f8d6e65175b112ab6",
+    "platform": "RTX 4060 Laptop GPU, Ubuntu WSL2, CUDA 13.4.92, driver 616.92"
+  },
+  "parameters": {
+    "messages": 10,
+    "warmup": 3,
+    "benchmark": "streaming",
+    "trace": "cuda,osrt",
+    "scope": "process-tree",
+    "worker_processes_aggregated": true
+  },
+  "runs": [
+    {
+      "bytes": 4096,
+      "mode": "staged",
+      "api": {
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 2285343
+        },
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 2195943
+        },
+        "cudaMemcpyAsync": {
+          "calls": 27,
+          "total_ns": 846204
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 16319
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 13949
+        }
+      ]
+    },
+    {
+      "bytes": 4096,
+      "mode": "host",
+      "api": {
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 2614987
+        },
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 2349947
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 18020
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 16702
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 14016
+        }
+      ]
+    },
+    {
+      "bytes": 4096,
+      "mode": "events",
+      "api": {
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1638953
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 329821
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 219993
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 130176
+        },
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 92338
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 24473
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 16544
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 13952
+        }
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "mode": "staged",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 4943543
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 3219856
+        },
+        "cudaMemcpyAsync": {
+          "calls": 27,
+          "total_ns": 532295
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 63959
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 47484
+        }
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "mode": "host",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 2328711
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1958204
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 25831
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 64145
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 47413
+        }
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "mode": "events",
+      "api": {
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1585050
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 272113
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 229477
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 145581
+        },
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 96323
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 27931
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 64256
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 47328
+        }
+      ]
+    },
+    {
+      "bytes": 16777216,
+      "mode": "staged",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 37442702
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 3966751
+        },
+        "cudaMemcpyAsync": {
+          "calls": 27,
+          "total_ns": 1290502
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 365935
+        },
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 327765
+        }
+      ]
+    },
+    {
+      "bytes": 16777216,
+      "mode": "host",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 28,
+          "total_ns": 2692437
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1943292
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 19852
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 319486
+        },
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 307007
+        }
+      ]
+    },
+    {
+      "bytes": 16777216,
+      "mode": "events",
+      "api": {
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 2269384
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 451281
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 314691
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 145183
+        },
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 73685
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 38806
+        }
+      },
+      "kernels": [
+        {
+          "name": "<unnamed>::fill(void *, unsigned long, unsigned long)",
+          "instances": 13,
+          "total_ns": 319042
+        },
+        {
+          "name": "<unnamed>::verify(const void *, unsigned long, unsigned long, unsigned int *)",
+          "instances": 13,
+          "total_ns": 306084
+        }
+      ]
+    }
+  ]
+}

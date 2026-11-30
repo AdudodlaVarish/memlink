@@ -18,4 +18,4 @@ All 15 staged sessions passed validation. Each session used 10 warm-up messages 
 
 The original 15 IPC sessions failed at `cudaIpcOpenMemHandle` and yielded zero timing samples. After the setup fix, a 4 KiB smoke test with `--allow-peer-ptrace` completed 40 measured messages per mode across two runs each of synchronous IPC and staging. [Raw smoke test runs](rtx4060-wsl2-ptrace-smoke.json)
 
-Native Linux validation and the asynchronous performance comparison remain open. [CUDA IPC event experiment](cuda-ipc-events.md)
+The [end-to-end comparison](end-to-end.md) now measures staged, synchronous IPC, and event IPC on this WSL2 RTX 4060 setup. Native Linux validation and performance comparison remain open. [CUDA IPC event experiment](cuda-ipc-events.md)

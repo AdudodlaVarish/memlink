@@ -53,10 +53,14 @@ cmake --build build-cpu -j
 ctest --test-dir build-cpu --output-on-failure
 
 # CUDA tests and benchmark
-python3 tests/gpu_integration.py
+python3 tests/gpu_integration.py --allow-peer-ptrace
 python3 tests/gpu_integration.py --staged
-python3 bench/benchmark.py --output build/benchmark.json
+python3 tests/gpu_integration.py --events --allow-peer-ptrace
+python3 bench/benchmark.py --modes staged host events --allow-peer-ptrace \
+  --output build/end-to-end.json
 python3 bench/event_sync.py --output build/event-sync.json
 ```
 
-The GPU integration suite and IPC benchmark accept `--allow-peer-ptrace`. The same-process event benchmark uses the standalone probe and measures local synchronization overhead. [Benchmark results](bench/results/README.md), [Event tests and reproduction commands](bench/results/cuda-ipc-events.md)
+The end-to-end benchmark defaults to 4 KiB through 64 MiB, 20 warm-up and 200 measured messages, five repeats, and both explicit-completion latency and streaming workloads. It reports setup, producer submission, final GPU completion, shutdown, per-message latency percentiles, and producer/consumer CPU use. Its cumulative GPU verifier is the same for all three modes. `--allow-peer-ptrace` applies to both IPC modes and remains off for staging.
+
+The [local end-to-end report](bench/results/end-to-end.md) and [raw run data](bench/results/rtx4060-wsl2-end-to-end.json) contain the measured results. The current WSL2 run shows lower event-mode host submission time, while end-to-end gains vary with payload size. These measurements are specific to the RTX 4060 Laptop GPU under WSL2. Native Linux IPC validation remains a release gate. [Detailed design and investigation](docs/building-zero-copy-gpu-communication.md), [event protocol tests](bench/results/cuda-ipc-events.md)
