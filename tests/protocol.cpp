@@ -383,6 +383,116 @@ void event_partial_setup(bool consumer_exported) {
     }
 }
 
+void depth_two_handoff(bool payloads) {
+    auto [left, right] = pair();
+    Sender sender(std::move(left), 1s, true, true);
+    Receiver receiver(std::move(right), 1s, true, true);
+    Offer expected{513};
+    expected.depth = 2;
+    expected.stride = aligned_slot_stride(expected.capacity);
+    expected.uuid[3] = 17;
+    expected.handle[5] = 29;
+    expected.ready_events[0][0] = 31;
+    expected.ready_events[1][0] = 37;
+    auto offering = std::async(std::launch::async, [&] { return sender.open_slots(expected, true); });
+    const auto actual = receiver.offer(true, 1024, 16 * 1024 * 1024);
+    require(actual.capacity == expected.capacity && actual.stride == expected.stride &&
+            actual.depth == 2 && actual.uuid == expected.uuid && actual.handle == expected.handle &&
+            actual.ready_events == expected.ready_events, "v3 HELLO fields did not round-trip");
+    EventHandles done{};
+    done[0][2] = 41;
+    done[1][2] = 43;
+    auto opening = std::async(std::launch::async, [&] { receiver.opened_slots(done); });
+    require(offering.get() == done, "v3 OPENED handles did not round-trip");
+    sender.established();
+    opening.get();
+
+    if (payloads) {
+        for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
+            const auto slot = sender.acquire();
+            require(slot == (sequence - 1) % 2, "producer chose wrong FIFO slot");
+            sender.publish(100 + sequence);
+        }
+        for (std::uint64_t sequence = 1; sequence <= 2; ++sequence) {
+            const auto ready = receiver.receive();
+            require(ready && ready->sequence == sequence && ready->slot == (sequence - 1) % 2 &&
+                    ready->bytes == 100 + sequence, "v3 READY sequence, slot or size mismatch");
+            receiver.release();
+        }
+        require(sender.acquire() == 0, "reused slot was not zero");
+        sender.publish(103);
+        const auto third = receiver.receive();
+        require(third && third->sequence == 3 && third->slot == 0, "slot wraparound failed");
+        receiver.release();
+        sender.wait();
+        const auto metrics = sender.metrics();
+        require(metrics.max_unacknowledged == 2 && metrics.full_queue_acquires == 1 &&
+                metrics.acquire_ack_waits == 1, "v3 queue metrics missed full-queue backpressure");
+    }
+
+    auto closing = std::async(std::launch::async, [&] { sender.close(); });
+    require(!receiver.receive(), "v3 expected FIN");
+    receiver.close();
+    closing.get();
+    require(!sender.export_pending(), "v3 CLOSED did not release exports");
+}
+
+void event_layout_checks() {
+    require(aligned_slot_stride(1) == 256, "one-byte slot alignment mismatch");
+    require(ipc_allocation_size(1, 2) == 2 * 1024 * 1024,
+            "two-slot allocation rounding mismatch");
+    check_event_layout(513, aligned_slot_stride(513), 2, 1024, 16 * 1024 * 1024);
+    rejects([&] { check_event_layout(513, 513, 2, 1024, 16 * 1024 * 1024); }, "stride");
+    rejects([&] { check_event_layout(513, 768, 2, 1024, 1024); }, "allocation");
+    rejects([&] { (void)ipc_allocation_size(static_cast<std::size_t>(-1), 2); }, "overflows");
+    rejects([&] { (void)ipc_allocation_size(4, 3); }, "depth");
+}
+
+void depth_two_rejects_wrong_slot() {
+    auto [left, right] = pair();
+    Wire fake(std::move(left), 1s, true, true);
+    Receiver receiver(std::move(right), 1s, true, true);
+    std::array<std::uint8_t, 225> hello{};
+    put_u64(hello.data(), 512);
+    put_u64(hello.data() + 8, aligned_slot_stride(512));
+    hello[16] = 2;
+    fake.send(Type::hello, hello.data(), hello.size());
+    receiver.offer(true, 1024, 8 * 1024 * 1024);
+    auto opening = std::async(std::launch::async, [&] { receiver.opened_slots({}); });
+    require(fake.receive().type == Type::opened, "v3 OPENED missing");
+    fake.send(Type::established);
+    opening.get();
+    std::uint8_t ready[17]{};
+    put_u64(ready, 1);
+    ready[8] = 1;
+    put_u64(ready + 9, 8);
+    fake.send(Type::ready, ready, sizeof(ready));
+    rejects([&] { receiver.receive(); }, "invalid READY sequence");
+}
+
+void depth_two_rejects_wrong_ack_slot() {
+    auto [left, right] = pair();
+    Sender sender(std::move(left), 1s, true, true);
+    Wire fake(std::move(right), 1s, true, true);
+    Offer offer{512};
+    offer.depth = 2;
+    offer.stride = aligned_slot_stride(offer.capacity);
+    fake.send(Type::opened, EventHandles{}.data(), 128);
+    sender.open_slots(offer, true);
+    require(fake.receive().type == Type::hello, "v3 HELLO missing");
+    sender.established();
+    require(fake.receive().type == Type::established, "v3 ESTABLISHED missing");
+    sender.acquire();
+    sender.publish(8);
+    require(fake.receive().type == Type::ready, "v3 READY missing");
+    std::uint8_t ack[9]{};
+    put_u64(ack, 1);
+    ack[8] = 1;
+    fake.send(Type::ack, ack, sizeof(ack));
+    rejects([&] { sender.wait(); }, "invalid ACK sequence or slot");
+    require(sender.export_pending(), "wrong v3 ACK slot released exports");
+}
+
 } // namespace
 
 int main() {
@@ -419,6 +529,11 @@ int main() {
         event_duplicate_ack();
         event_partial_setup(false);
         event_partial_setup(true);
+        event_layout_checks();
+        depth_two_handoff(false);
+        depth_two_handoff(true);
+        depth_two_rejects_wrong_slot();
+        depth_two_rejects_wrong_ack_slot();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
