@@ -122,11 +122,13 @@ def run_workers(producer_cmd, consumer_cmd, limit, *, bidirectional=False):
 
 def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
              limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False,
-             allow_peer_ptrace=False, events=False, streaming=False):
+             allow_peer_ptrace=False, events=False, streaming=False, queue_depth=1):
     if staged and allow_peer_ptrace:
         raise ValueError("--allow-peer-ptrace requires CUDA IPC")
     if staged and events:
         raise ValueError("--staged and --events are mutually exclusive")
+    if queue_depth not in (1, 2) or (queue_depth == 2 and not events):
+        raise ValueError("queue depth 2 requires Event IPC; supported depths are 1 and 2")
     build_dir = Path(build_dir).resolve()
     with tempfile.TemporaryDirectory(prefix="gpulink-", dir="/tmp") as path:
         sock = Path(path) / "channel.sock"
@@ -135,13 +137,16 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
                     "--bytes", str(size), "--count", str(count), "--warmup", str(warmup)]
         consumer = [str(build_dir / "consumer"), *common, "--device",
                     str(device if consumer_device is None else consumer_device),
-                    "--delay-ms", str(delay_ms)]
+                    "--delay-ms", str(delay_ms), "--count", str(count), "--warmup", str(warmup)]
         if staged:
             producer += ["--staged"]
             consumer += ["--staged"]
         if events:
             producer += ["--events"]
             consumer += ["--events"]
+        if events and queue_depth == 2:
+            producer += ["--queue-depth", "2"]
+            consumer += ["--queue-depth", "2"]
         if allow_peer_ptrace:
             producer += ["--allow-peer-ptrace"]
         if capacity is not None:
@@ -187,6 +192,8 @@ def main():
     transport = parser.add_mutually_exclusive_group()
     transport.add_argument("--staged", action="store_true")
     transport.add_argument("--events", action="store_true", help="use experimental CUDA IPC events")
+    parser.add_argument("--queue-depth", type=int, choices=(1, 2), default=1,
+                        help="Event IPC slot count (depth 1 is the default)")
     parser.add_argument("--allow-peer-ptrace", action="store_true",
                         help="temporarily allow the trusted CUDA IPC consumer to ptrace the producer")
     args = parser.parse_args()
@@ -195,7 +202,7 @@ def main():
         result = run_pair(args.build_dir, size=args.bytes, count=args.count,
                           capacity=args.capacity, device=args.device, timeout_ms=args.timeout_ms,
                           limit=args.deadline, staged=args.staged, allow_peer_ptrace=args.allow_peer_ptrace,
-                          events=args.events)
+                          events=args.events, queue_depth=args.queue_depth)
         show(result)
         return 0 if result.ok else 1
     except (OSError, ValueError) as error:

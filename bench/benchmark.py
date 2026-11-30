@@ -20,6 +20,16 @@ MODES = ("staged", "host", "events")
 POLICIES = ("latency", "streaming")
 CPU_FIELDS = ("user_cpu_ns", "system_cpu_ns", "wall_ns")
 TIMING_FIELDS = ("setup_ns", "submission_ns", "completion_ns", "shutdown_ns")
+PIPELINE_FIELDS = ("queue_depth", "logical_capacity_bytes", "slot_stride_bytes", "allocation_bytes",
+                   "event_count", "acquire_ack_waits", "acquire_ack_wait_ns",
+                   "acquire_ack_wait_max_ns", "full_queue_acquires", "max_unacknowledged")
+EXTRA_FIELDS = ("producer_stream_init_ns", "producer_resource_setup_ns", "handshake_ns",
+                "consumer_stream_init_ns", "consumer_resource_setup_ns", "first_receive_ns",
+                "producer_submission_user_cpu_ns", "producer_submission_system_cpu_ns",
+                "producer_submission_wall_ns", "producer_completion_drain_user_cpu_ns",
+                "producer_completion_drain_system_cpu_ns", "producer_completion_drain_wall_ns",
+                "consumer_submission_user_cpu_ns", "consumer_submission_system_cpu_ns",
+                "consumer_submission_wall_ns")
 
 
 def command(*args):
@@ -68,7 +78,7 @@ def timing_fields(log, names):
     return fields
 
 
-def measurements(result, count, warmup, streaming=False):
+def measurements(result, count, warmup, streaming=False, event_mode=False):
     if not result.ok:
         return {}
     try:
@@ -87,9 +97,21 @@ def measurements(result, count, warmup, streaming=False):
             if any(len(values) != 1 or values[0] < 0 for values in cpu.values()) or cpu["wall_ns"][0] == 0:
                 raise ValueError("bad process accounting")
             timed.update({f"{role}_{key}": values[0] for key, values in cpu.items()})
+        producer_extra = timing_fields(result.producer_log, EXTRA_FIELDS)
+        consumer_extra = timing_fields(result.consumer_log, EXTRA_FIELDS)
+        for key in EXTRA_FIELDS:
+            values = producer_extra[key] or consumer_extra[key]
+            if len(values) == 1:
+                timed[key] = values[0]
+        if event_mode:
+            pipeline = timing_fields(result.producer_log, PIPELINE_FIELDS)
+            if any(len(values) != 1 or values[0] < 0 for values in pipeline.values()):
+                raise ValueError("missing pipeline metrics")
+            timed.update({key: values[0] for key, values in pipeline.items()})
     except ValueError:
         result.problem = "worker output did not confirm the measured workload"
         return {}
+    timed["final_drain_ns"] = timed["completion_ns"] - timed["submission_ns"]
     return {**timed, "sample_ns": samples, "verified": True}
 
 
@@ -102,29 +124,38 @@ def summarize(runs, parameters):
     for size in parameters["sizes"]:
         for policy in parameters["benchmarks"]:
             for mode in parameters["modes"]:
-                group = [r for r in runs if (r["bytes"], r["benchmark"], r["mode"]) == (size, policy, mode)]
-                passed = [r for r in group if r["verified"]]
-                summary = {"bytes": size, "mode": mode, "benchmark": policy,
-                           "passed": len(passed), "failed": len(group) - len(passed)}
-                if passed:
-                    for field in TIMING_FIELDS:
-                        summary[field] = median(r[field] for r in passed)
-                    for role in ("producer", "consumer"):
-                        summary[role + "_cpu_ns"] = median(
-                            r[role + "_user_cpu_ns"] + r[role + "_system_cpu_ns"] for r in passed)
-                    summary["gib_s"] = median(size * parameters["count"] * 1e9 / r["completion_ns"] / (1 << 30)
-                                              for r in passed)
-                    for role in ("producer", "consumer"):
-                        cpu_ns = summary[role + "_cpu_ns"]
-                        wall_ns = median(r[role + "_wall_ns"] for r in passed)
-                        summary[role + "_wall_ns"] = wall_ns
-                        summary[role + "_cpu_utilization"] = cpu_ns / wall_ns
-                    samples = [value for r in passed for value in r["sample_ns"]]
-                    if samples:
-                        summary["latency_ns"] = {"count": len(samples), "min": min(samples),
-                                                 "p50": percentile(samples, .5), "p95": percentile(samples, .95),
-                                                 "p99": percentile(samples, .99), "max": max(samples)}
-                summaries.append(summary)
+                depths = parameters["queue_depths"] if mode == "events" else (1,)
+                for depth in depths:
+                    group = [r for r in runs if (r["bytes"], r["benchmark"], r["mode"], r["queue_depth"]) ==
+                             (size, policy, mode, depth)]
+                    passed = [r for r in group if r["verified"]]
+                    summary = {"bytes": size, "mode": mode, "queue_depth": depth, "benchmark": policy,
+                               "passed": len(passed), "failed": len(group) - len(passed)}
+                    if passed:
+                        for field in TIMING_FIELDS:
+                            summary[field] = median(r[field] for r in passed)
+                        summary["final_drain_ns"] = median(r["completion_ns"] - r["submission_ns"]
+                                                            for r in passed)
+                        for field in EXTRA_FIELDS:
+                            values = [r[field] for r in passed if field in r]
+                            if values:
+                                summary[field] = median(values)
+                        for role in ("producer", "consumer"):
+                            summary[role + "_cpu_ns"] = median(
+                                r[role + "_user_cpu_ns"] + r[role + "_system_cpu_ns"] for r in passed)
+                        summary["gib_s"] = median(size * parameters["count"] * 1e9 / r["completion_ns"] / (1 << 30)
+                                                  for r in passed)
+                        for role in ("producer", "consumer"):
+                            cpu_ns = summary[role + "_cpu_ns"]
+                            wall_ns = median(r[role + "_wall_ns"] for r in passed)
+                            summary[role + "_wall_ns"] = wall_ns
+                            summary[role + "_cpu_utilization"] = cpu_ns / wall_ns
+                        samples = [value for r in passed for value in r["sample_ns"]]
+                        if samples:
+                            summary["latency_ns"] = {"count": len(samples), "min": min(samples),
+                                                     "p50": percentile(samples, .5), "p95": percentile(samples, .95),
+                                                     "p99": percentile(samples, .99), "max": max(samples)}
+                    summaries.append(summary)
     return summaries
 
 
@@ -138,6 +169,8 @@ def main():
     parser.add_argument("--warmup", type=int, default=20)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
+    parser.add_argument("--queue-depths", nargs="+", type=int, choices=(1, 2), default=(1, 2),
+                        help="Event IPC depths; staged and Host IPC always use depth 1")
     parser.add_argument("--benchmarks", nargs="+", choices=POLICIES, default=POLICIES)
     parser.add_argument("--deadline", type=float, default=60)
     parser.add_argument("--allow-peer-ptrace", action="store_true",
@@ -149,8 +182,11 @@ def main():
                      "and sizes in 1..268435456 bytes")
     if not math.isfinite(args.deadline) or args.deadline <= 0:
         parser.error("--deadline must be finite and positive")
-    if any(len(set(values)) != len(values) for values in (args.sizes, args.modes, args.benchmarks)):
-        parser.error("sizes, modes and benchmarks must not contain duplicates")
+    if any(len(set(values)) != len(values) for values in
+           (args.sizes, args.modes, args.benchmarks, args.queue_depths)):
+        parser.error("sizes, modes, benchmarks and queue depths must not contain duplicates")
+    configurations = [(mode, depth) for mode in args.modes
+                      for depth in (args.queue_depths if mode == "events" else (1,))]
 
     interrupt_on_term()
     build_dir = args.build_dir.resolve()
@@ -163,6 +199,7 @@ def main():
         "parameters": {"sizes": args.sizes, "device": args.device, "count": args.count,
                        "warmup": args.warmup, "repeats": args.repeats,
                        "allow_peer_ptrace": args.allow_peer_ptrace, "modes": args.modes,
+                       "queue_depths": args.queue_depths,
                        "benchmarks": args.benchmarks, "deadline": args.deadline, "timeout_ms": 10000,
                        "producer_generation": "kernel writes directly into each mode's device buffer"},
         "gpu_conditions_before": command(*gpu_conditions),
@@ -170,23 +207,24 @@ def main():
     }
     for size in args.sizes:
         for repeat in range(args.repeats):
-            shift = repeat % len(args.modes)
-            modes = args.modes[shift:] + args.modes[:shift]
+            shift = repeat % len(configurations)
+            ordered = configurations[shift:] + configurations[:shift]
             policies = args.benchmarks if repeat % 2 == 0 else args.benchmarks[::-1]
             for policy in policies:
-                for mode in modes:
+                for mode, depth in ordered:
                     streaming = policy == "streaming"
                     ptrace = args.allow_peer_ptrace and mode != "staged"
                     result = run_pair(build_dir, size=size, count=args.count, warmup=args.warmup,
                                       device=args.device, timings=True, staged=mode == "staged",
                                       allow_peer_ptrace=ptrace, events=mode == "events", streaming=streaming,
-                                      timeout_ms=10000, limit=args.deadline)
-                    timed = measurements(result, args.count, args.warmup, streaming)
+                                      queue_depth=depth, timeout_ms=10000, limit=args.deadline)
+                    timed = measurements(result, args.count, args.warmup, streaming, mode == "events")
                     logs = asdict(result)
                     if timed:
                         logs["producer_log"] = "\n".join(line for line in result.producer_log.splitlines()
                                                          if not line.startswith("sample_ns "))
-                    runs.append({"bytes": size, "mode": mode, "repeat": repeat + 1, "benchmark": policy,
+                    runs.append({"bytes": size, "mode": mode, "queue_depth": depth,
+                                 "repeat": repeat + 1, "benchmark": policy,
                                  "allow_peer_ptrace": ptrace, "verified": False, **logs, **timed})
                     if not timed:
                         print(f"FAILED {size} bytes {mode} {policy} repeat {repeat + 1}", file=sys.stderr)
@@ -196,7 +234,7 @@ def main():
     data["gpu_conditions_after"] = command(*gpu_conditions)
     args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     for row in data["summary"]:
-        label = f"{row['bytes']:>9} B {row['mode']:>6} {row['benchmark']:>9}"
+        label = f"{row['bytes']:>9} B {row['mode']:>6} d{row['queue_depth']} {row['benchmark']:>9}"
         metrics = f", {row['gib_s']:.3f} GiB/s" if row["passed"] else ""
         print(f"{label}  {row['passed']} passed, {row['failed']} failed{metrics}")
     print(f"Raw runs and environment saved to {args.output}")

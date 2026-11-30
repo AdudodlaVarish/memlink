@@ -60,7 +60,20 @@ template<class Channel>
 void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, Verifier& verifier) {
     std::uint64_t count = 0;
     const bool cumulative = args.events() || args.timings;
-    while (const auto message = channel.receive(stream)) {
+    bool measured_started = false;
+    bool measured_reported = false;
+    CpuSnapshot measured_cpu{};
+    for (;;) {
+        if (args.timings && args.count != 0 && count == args.warmup) {
+            measured_cpu = cpu_snapshot();
+            measured_started = true;
+        }
+        const auto receive_start = Clock::now();
+        const auto message = channel.receive(stream);
+        if (args.timings && count == 0) {
+            std::cout << "first_receive_ns " << nanoseconds(Clock::now() - receive_start) << '\n';
+        }
+        if (!message) break;
         if (args.delay_ms != 0) {
             std::this_thread::sleep_for(std::chrono::milliseconds(args.delay_ms));
         }
@@ -72,6 +85,11 @@ void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, V
             verifier.copy(stream);
         }
         channel.release(stream);
+        if (measured_started && !measured_reported &&
+            message->sequence == std::uint64_t(args.warmup) + args.count) {
+            report_cpu_window("consumer_submission", measured_cpu);
+            measured_reported = true;
+        }
         if (!cumulative) {
             verifier.check(message->sequence);
         }
@@ -87,7 +105,10 @@ void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, V
 }
 
 bool consume(const Args& args) {
+    const auto stream_start = Clock::now();
     Stream stream(args.device);
+    const auto stream_init_ns = nanoseconds(Clock::now() - stream_start);
+    const auto verifier_start = Clock::now();
     Verifier verifier;
     if (args.events() || args.timings) {
         verifier.reset(stream);
@@ -95,12 +116,19 @@ bool consume(const Args& args) {
     }
     if (args.staged) {
         StagedConsumer consumer(args, stream);
+        const auto setup_ns = nanoseconds(Clock::now() - verifier_start);
         receive_messages(consumer, args, stream, verifier);
+        if (args.timings) std::cout << "consumer_stream_init_ns " << stream_init_ns
+                                    << "\nconsumer_resource_setup_ns " << setup_ns << '\n';
         return true;
     }
+    const auto setup_start = Clock::now();
     std::optional<gpulink::Consumer> consumer(std::in_place, args.socket, args.device, args.options);
+    const auto setup_ns = nanoseconds(Clock::now() - setup_start);
     try {
         receive_messages(*consumer, args, stream, verifier);
+        if (args.timings) std::cout << "consumer_stream_init_ns " << stream_init_ns
+                                    << "\nconsumer_resource_setup_ns " << setup_ns << '\n';
         return true;
     } catch (const std::exception& error) {
         if (!consumer->export_pending()) {
