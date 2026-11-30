@@ -85,7 +85,8 @@ struct Producer::Impl {
     }
 
     void drain_events() {
-        for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].drain();
+        // Every slot is bound to this endpoint's one fixed stream.
+        events[0].drain();
     }
 
     void complete_done() {
@@ -394,7 +395,8 @@ struct Consumer::Impl {
     }
 
     void drain_events() {
-        for (std::size_t i = 0; i < options.queue_depth; ++i) events[i].drain();
+        // Both slot event pairs share the endpoint's one fixed stream.
+        events[0].drain();
     }
 
     template<class Operation>
