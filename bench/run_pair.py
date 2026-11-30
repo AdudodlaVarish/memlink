@@ -122,7 +122,7 @@ def run_workers(producer_cmd, consumer_cmd, limit, *, bidirectional=False):
 
 def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
              limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False,
-             allow_peer_ptrace=False, events=False):
+             allow_peer_ptrace=False, events=False, streaming=False):
     if staged and allow_peer_ptrace:
         raise ValueError("--allow-peer-ptrace requires CUDA IPC")
     if staged and events:
@@ -148,7 +148,9 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
             producer += ["--capacity", str(capacity)]
         if timings:
             producer += ["--timings"]
-            consumer += ["--cumulative"]
+            consumer += ["--timings"]
+        if streaming:
+            producer += ["--streaming"]
         result = run_workers(producer, consumer, limit, bidirectional=events)
         if result.ok and sock.exists():
             result.problem = "worker left its socket pathname after orderly shutdown"

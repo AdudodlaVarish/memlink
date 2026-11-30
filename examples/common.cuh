@@ -13,6 +13,7 @@
 #include <string_view>
 
 #include <sys/socket.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 namespace demo {
@@ -30,7 +31,7 @@ struct Args {
     int delay_ms = 0;
     int supervisor_fd = -1;
     bool timings = false;
-    bool cumulative = false;
+    bool streaming = false;
     bool staged = false;
     bool events() const { return options.sync_mode == gpulink::SyncMode::IpcEvents; }
 };
@@ -59,12 +60,12 @@ inline Args parse(int argc, char** argv, bool producer) {
             args.options.sync_mode = gpulink::SyncMode::IpcEvents;
             continue;
         }
-        if (producer && name == "--timings") {
+        if (name == "--timings") {
             args.timings = true;
             continue;
         }
-        if (!producer && name == "--cumulative") {
-            args.cumulative = true;
+        if (producer && name == "--streaming") {
+            args.streaming = true;
             continue;
         }
         if (producer && name == "--allow-peer-ptrace") {
@@ -118,6 +119,22 @@ inline Args parse(int argc, char** argv, bool producer) {
                                     "with at most 1000000 warm-up messages");
     }
     return args;
+}
+
+inline std::int64_t nanoseconds(Clock::duration duration) {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
+}
+
+inline void report_usage(Clock::time_point start) {
+    rusage usage{};
+    if (::getrusage(RUSAGE_SELF, &usage) == -1) {
+        throw std::system_error(errno, std::generic_category(), "getrusage(RUSAGE_SELF)");
+    }
+    const auto ns = [](timeval time) -> std::int64_t {
+        return std::int64_t(time.tv_sec) * 1000000000 + std::int64_t(time.tv_usec) * 1000;
+    };
+    std::cout << "user_cpu_ns " << ns(usage.ru_utime) << "\nsystem_cpu_ns " << ns(usage.ru_stime)
+              << "\nwall_ns " << nanoseconds(Clock::now() - start) << '\n';
 }
 
 inline void hold_export(int fd, const char* peer) {

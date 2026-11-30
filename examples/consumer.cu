@@ -59,10 +59,7 @@ private:
 template<class Channel>
 void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, Verifier& verifier) {
     std::uint64_t count = 0;
-    const bool cumulative = args.events() || args.cumulative;
-    if (cumulative) {
-        verifier.reset(stream);
-    }
+    const bool cumulative = args.events() || args.timings;
     while (const auto message = channel.receive(stream)) {
         if (args.delay_ms != 0) {
             std::this_thread::sleep_for(std::chrono::milliseconds(args.delay_ms));
@@ -80,39 +77,55 @@ void receive_messages(Channel& channel, const Args& args, cudaStream_t stream, V
         }
         ++count;
     }
-    channel.close();
     if (cumulative) {
         verifier.copy(stream);
         check_cuda(cudaStreamSynchronize(stream), "cudaStreamSynchronize(verification)");
         verifier.check(0);
     }
+    channel.close();
     std::cout << "verified " << count << " messages\n";
+}
+
+bool consume(const Args& args) {
+    Stream stream(args.device);
+    Verifier verifier;
+    if (args.events() || args.timings) {
+        verifier.reset(stream);
+        check_cuda(cudaStreamSynchronize(stream), "cudaStreamSynchronize(verification setup)");
+    }
+    if (args.staged) {
+        StagedConsumer consumer(args, stream);
+        receive_messages(consumer, args, stream, verifier);
+        return true;
+    }
+    std::optional<gpulink::Consumer> consumer(std::in_place, args.socket, args.device, args.options);
+    try {
+        receive_messages(*consumer, args, stream, verifier);
+        return true;
+    } catch (const std::exception& error) {
+        if (!consumer->export_pending()) {
+            throw;
+        }
+        std::cerr << "consumer: " << error.what() << '\n';
+        consumer.reset();
+        hold_export(args.supervisor_fd, "producer");
+        return false;
+    }
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     try {
+        const auto start = demo::Clock::now();
         const auto args = demo::parse(argc, argv, false);
-        demo::Stream stream(args.device);
-        Verifier verifier;
-        if (args.staged) {
-            demo::StagedConsumer consumer(args, stream);
-            receive_messages(consumer, args, stream, verifier);
-            return 0;
-        }
-        std::optional<gpulink::Consumer> consumer(std::in_place, args.socket, args.device, args.options);
-        try {
-            receive_messages(*consumer, args, stream, verifier);
-        } catch (const std::exception& error) {
-            if (!consumer->export_pending()) {
-                throw;
-            }
-            std::cerr << "consumer: " << error.what() << '\n';
-            consumer.reset();
-            hold_export(args.supervisor_fd, "producer");
+        if (!consume(args)) {
             return 1;
         }
+        if (args.timings) {
+            demo::report_usage(start);
+        }
+        return 0;
     } catch (const std::exception& error) {
         std::cerr << "consumer: " << error.what() << '\n';
         return 1;

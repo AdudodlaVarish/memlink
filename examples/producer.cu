@@ -22,41 +22,52 @@ __global__ void fill(void* data, std::size_t bytes, std::uint64_t sequence) {
     }
 }
 
-std::int64_t nanoseconds(Clock::duration duration) {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
-}
-
 template<class Channel>
 void send_messages(Channel& channel, const Args& args, cudaStream_t stream, Clock::time_point setup) {
+    const bool samples_needed = args.timings && !args.streaming;
+    const bool wait_each = args.timings ? !args.streaming : !args.events();
     std::vector<std::int64_t> samples;
-    if (args.timings) {
+    if (samples_needed) {
         samples.reserve(args.count);
     }
     channel.accept();
     const auto setup_cost = nanoseconds(Clock::now() - setup);
-    auto measured_start = Clock::now();
-    auto completed = measured_start;
-    for (unsigned i = 0; i < args.count + args.warmup; ++i) {
+    const auto submit = [&](unsigned sequence) {
         auto buffer = channel.acquire(stream);
-        const auto start = Clock::now();
-        if (i == args.warmup) {
-            measured_start = start;
-        }
-        fill<<<blocks(args.bytes), threads, 0, stream>>>(buffer.data, args.bytes, i + 1);
+        fill<<<blocks(args.bytes), threads, 0, stream>>>(buffer.data, args.bytes, sequence);
         check_cuda(cudaGetLastError(), "fill kernel launch");
         channel.publish(args.bytes, stream);
-        if (!args.events() || args.timings || i + 1 == args.warmup) {
+        if (wait_each) {
             channel.wait();
         }
-        completed = Clock::now();
-        if (args.timings && i >= args.warmup) {
-            samples.push_back(nanoseconds(completed - start));
+    };
+    for (unsigned i = 1; i <= args.warmup; ++i) {
+        submit(i);
+    }
+    if (args.warmup != 0) {
+        channel.wait();
+    }
+    const auto measured_start = Clock::now();
+    for (unsigned i = 1; i <= args.count; ++i) {
+        if (samples_needed) {
+            const auto start = Clock::now();
+            submit(args.warmup + i);
+            samples.push_back(nanoseconds(Clock::now() - start));
+        } else {
+            submit(args.warmup + i);
         }
     }
+    const auto submitted = Clock::now();
+    if (args.timings && args.streaming) {
+        channel.wait();
+    }
+    const auto completed = Clock::now();
     channel.close();
     if (args.timings) {
-        std::cout << "setup_ns " << setup_cost << "\nelapsed_ns "
-                  << nanoseconds(completed - measured_start) << '\n';
+        std::cout << "setup_ns " << setup_cost << "\ncompletion_ns "
+                  << nanoseconds(completed - measured_start) << "\nsubmission_ns "
+                  << nanoseconds(submitted - measured_start) << "\nshutdown_ns "
+                  << nanoseconds(Clock::now() - completed) << '\n';
         for (const auto sample : samples) {
             std::cout << "sample_ns " << sample << '\n';
         }
@@ -64,33 +75,44 @@ void send_messages(Channel& channel, const Args& args, cudaStream_t stream, Cloc
     std::cout << "sent " << args.count + args.warmup << " messages\n";
 }
 
+bool produce(const Args& args, Clock::time_point start) {
+    Stream stream(args.device);
+    if (args.staged) {
+        StagedProducer producer(args);
+        send_messages(producer, args, stream, start);
+        return true;
+    }
+    std::optional<gpulink::Producer> producer(std::in_place, args.socket, args.capacity,
+                                              args.device, args.options);
+    try {
+        send_messages(*producer, args, stream, start);
+        return true;
+    } catch (const std::exception& error) {
+        if (!producer->export_pending()) {
+            throw;
+        }
+        std::cerr << "producer: " << error.what() << '\n';
+        if (args.events()) {
+            producer.reset();
+        }
+        hold_export(args.supervisor_fd, "consumer");
+        return false;
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     try {
-        const auto args = demo::parse(argc, argv, true);
         const auto start = demo::Clock::now();
-        demo::Stream stream(args.device);
-        if (args.staged) {
-            demo::StagedProducer producer(args);
-            send_messages(producer, args, stream, start);
-            return 0;
-        }
-        std::optional<gpulink::Producer> producer(std::in_place, args.socket, args.capacity,
-                                                  args.device, args.options);
-        try {
-            send_messages(*producer, args, stream, start);
-        } catch (const std::exception& error) {
-            if (!producer->export_pending()) {
-                throw;
-            }
-            std::cerr << "producer: " << error.what() << '\n';
-            if (args.events()) {
-                producer.reset();
-            }
-            hold_export(args.supervisor_fd, "consumer");
+        const auto args = demo::parse(argc, argv, true);
+        if (!produce(args, start)) {
             return 1;
         }
+        if (args.timings) {
+            demo::report_usage(start);
+        }
+        return 0;
     } catch (const std::exception& error) {
         std::cerr << "producer: " << error.what() << '\n';
         return 1;
