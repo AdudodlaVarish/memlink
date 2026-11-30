@@ -20,4 +20,4 @@ All three IPC attempts at each of the five sizes stopped during setup. `cudaIpcG
 
 A standalone two-process probe reproduced the import failure with both CUDA 13.4 and CUDA 12.1 runtimes. NVIDIA's unmodified CUDA 13.4 `simpleIPC` sample reproduced it at the same API call. These observations are specific to the tested configuration. [NVIDIA simpleIPC sample at v13.4](https://github.com/NVIDIA/cuda-samples/tree/v13.4/cpp/0_Introduction/simpleIPC)
 
-The native Linux IPC correctness run and same-environment performance comparison remain open. A follow-up probe verified that CUDA IPC events work independently of memory IPC on this setup. [CUDA IPC event experiment](cuda-ipc-events.md)
+These runs predate the WSL2 workaround. A follow-up identified the denied `pidfd_getfd` call and passed both synchronous IPC and the combined memory-and-events probe using `--allow-peer-ptrace`. Native Linux correctness and the asynchronous performance comparison remain open. [CUDA IPC event experiment](cuda-ipc-events.md)

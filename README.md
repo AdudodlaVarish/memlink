@@ -61,3 +61,5 @@ python3 tests/cuda_ipc_probe.py
 ```
 
 The Python driver reports memory-only, events-only and combined IPC results separately, with both workers' diagnostics and a wall-clock deadline for each pair. The combined run checks every payload and is the prerequisite for integrating asynchronous synchronization. [Experiment notes and results](bench/results/cuda-ipc-events.md)
+
+On WSL2, the standalone combined probe also passed with `python3 tests/cuda_ipc_probe.py --mode combined --allow-peer-ptrace`.
