@@ -1,0 +1,533 @@
+{
+  "environment": {
+    "nsys_version": "NVIDIA Nsight Systems version 2026.3.2.476-263238834031v0",
+    "platform": "RTX 4060 Laptop GPU, WSL2, CUDA 13.4.92, driver 616.92",
+    "depth1_source_commit": "b6c4d64ef081003523783d06d173075cc6d70f8d",
+    "depth2_source_commit": "3264145ab7c32cca1a9e7a52bab763deae313709"
+  },
+  "parameters": {
+    "trace": "cuda,osrt",
+    "cuda_trace_scope": "process-tree",
+    "sample": "none",
+    "messages": 10,
+    "warmup": 3,
+    "policy": "streaming",
+    "modes": [
+      "events depth 1",
+      "events depth 2"
+    ],
+    "profiled_sizes_bytes": [
+      4096,
+      1048576,
+      16777216,
+      67108864
+    ],
+    "results_are_profiled_not_timed_benchmark_samples": true
+  },
+  "runs": [
+    {
+      "bytes": 4096,
+      "mode": "events",
+      "queue_depth": 1,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "b6c4d64ef081003523783d06d173075cc6d70f8d",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 220304
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 350511
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 109612
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 272272
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1343473
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 31415
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 16510
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 13887
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 4096,
+      "mode": "events",
+      "queue_depth": 2,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "3264145ab7c32cca1a9e7a52bab763deae313709",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 128545
+        },
+        "cudaEventSynchronize": {
+          "calls": 4,
+          "total_ns": 348082
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 105484
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 22,
+          "total_ns": 148284
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1542282
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 23641
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 16226
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 13826
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "mode": "events",
+      "queue_depth": 1,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "b6c4d64ef081003523783d06d173075cc6d70f8d",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 40459
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 484954
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 110435
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 262141
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1421665
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 20495
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 64037
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 47459
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 1048576,
+      "mode": "events",
+      "queue_depth": 2,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "3264145ab7c32cca1a9e7a52bab763deae313709",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 171027
+        },
+        "cudaEventSynchronize": {
+          "calls": 4,
+          "total_ns": 496638
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 97624
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 22,
+          "total_ns": 147032
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 1484487
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 27537
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 64317
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 47516
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 16777216,
+      "mode": "events",
+      "queue_depth": 1,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "b6c4d64ef081003523783d06d173075cc6d70f8d",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 119158
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 591365
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 180226
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 420749
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 2002415
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 28694
+        }
+      },
+      "kernels": [
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 319517
+        },
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 306812
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 16777216,
+      "mode": "events",
+      "queue_depth": 2,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "3264145ab7c32cca1a9e7a52bab763deae313709",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 164893
+        },
+        "cudaEventSynchronize": {
+          "calls": 4,
+          "total_ns": 986156
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 189379
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 22,
+          "total_ns": 241270
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 4136282
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 34591
+        }
+      },
+      "kernels": [
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 571407
+        },
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 562415
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 67108864,
+      "mode": "events",
+      "queue_depth": 1,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "b6c4d64ef081003523783d06d173075cc6d70f8d",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 1709558
+        },
+        "cudaEventSynchronize": {
+          "calls": 2,
+          "total_ns": 8422686
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 155396
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 24,
+          "total_ns": 232666
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 2151670
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 42189
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 5448508
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 3092969
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 0,
+      "total_pair_overlap_ns": 0,
+      "max_pair_overlap_ns": 0,
+      "execution_order_prefix": [
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify"
+      ]
+    },
+    {
+      "bytes": 67108864,
+      "mode": "events",
+      "queue_depth": 2,
+      "capture_messages": 10,
+      "warmup_messages": 3,
+      "source_commit": "3264145ab7c32cca1a9e7a52bab763deae313709",
+      "api": {
+        "cudaStreamSynchronize": {
+          "calls": 4,
+          "total_ns": 192168
+        },
+        "cudaEventSynchronize": {
+          "calls": 4,
+          "total_ns": 9343312
+        },
+        "cudaEventRecord": {
+          "calls": 26,
+          "total_ns": 133689
+        },
+        "cudaStreamWaitEvent": {
+          "calls": 22,
+          "total_ns": 223165
+        },
+        "cudaLaunchKernel": {
+          "calls": 26,
+          "total_ns": 11619435
+        },
+        "cudaMemcpyAsync": {
+          "calls": 1,
+          "total_ns": 56173
+        }
+      },
+      "kernels": [
+        {
+          "name": "verify",
+          "instances": 13,
+          "total_ns": 8723740
+        },
+        {
+          "name": "fill",
+          "instances": 13,
+          "total_ns": 4800024
+        }
+      ],
+      "producer_fill_instances": 13,
+      "consumer_verify_instances": 13,
+      "cross_process_fill_verify_overlap_pairs": 8,
+      "total_pair_overlap_ns": 2753322,
+      "max_pair_overlap_ns": 591711,
+      "execution_order_prefix": [
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify",
+        "producer:fill",
+        "consumer:verify",
+        "producer:fill",
+        "producer:fill",
+        "consumer:verify",
+        "consumer:verify"
+      ]
+    }
+  ]
+}

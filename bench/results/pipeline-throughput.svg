@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500">
+<rect width="100%" height="100%" fill="white"/>
+<text x="450.0" y="28" text-anchor="middle" font-family="sans-serif" font-size="19">Streaming logical throughput</text>
+<path d="M82,58 V426 H872" fill="none" stroke="#333"/>
+<path d="M82,426.0 H872" stroke="#ddd"/>
+<text x="72.0" y="430.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">0</text>
+<path d="M82,364.7 H872" stroke="#ddd"/>
+<text x="72.0" y="368.7" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">20</text>
+<path d="M82,303.3 H872" stroke="#ddd"/>
+<text x="72.0" y="307.3" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">40</text>
+<path d="M82,242.0 H872" stroke="#ddd"/>
+<text x="72.0" y="246.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">60</text>
+<path d="M82,180.7 H872" stroke="#ddd"/>
+<text x="72.0" y="184.7" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">80</text>
+<path d="M82,119.3 H872" stroke="#ddd"/>
+<text x="72.0" y="123.3" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">100</text>
+<path d="M82,58.0 H872" stroke="#ddd"/>
+<text x="72.0" y="62.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">120</text>
+<path d="M82.0,426 V431" stroke="#333"/>
+<text x="82.0" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">4 KiB</text>
+<path d="M307.7,426 V431" stroke="#333"/>
+<text x="307.7" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">64 KiB</text>
+<path d="M420.6,426 V431" stroke="#333"/>
+<text x="420.6" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">256 KiB</text>
+<path d="M533.4,426 V431" stroke="#333"/>
+<text x="533.4" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">1 MiB</text>
+<path d="M646.3,426 V431" stroke="#333"/>
+<text x="646.3" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">4 MiB</text>
+<path d="M759.1,426 V431" stroke="#333"/>
+<text x="759.1" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">16 MiB</text>
+<path d="M872.0,426 V431" stroke="#333"/>
+<text x="872.0" y="448.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">64 MiB</text>
+<polyline points="82.0,426.0 307.7,425.4 420.6,424.4 533.4,422.2 646.3,419.1 759.1,417.8 872.0,417.5" fill="none" stroke="#777777" stroke-width="2.5"/>
+<circle cx="82.0" cy="426.0" r="3.5" fill="#777777"/>
+<circle cx="307.7" cy="425.4" r="3.5" fill="#777777"/>
+<circle cx="420.6" cy="424.4" r="3.5" fill="#777777"/>
+<circle cx="533.4" cy="422.2" r="3.5" fill="#777777"/>
+<circle cx="646.3" cy="419.1" r="3.5" fill="#777777"/>
+<circle cx="759.1" cy="417.8" r="3.5" fill="#777777"/>
+<circle cx="872.0" cy="417.5" r="3.5" fill="#777777"/>
+<polyline points="82.0,425.9 307.7,425.2 420.6,422.8 533.4,413.1 646.3,374.7 759.1,233.1 872.0,220.7" fill="none" stroke="#2878b5" stroke-width="2.5"/>
+<circle cx="82.0" cy="425.9" r="3.5" fill="#2878b5"/>
+<circle cx="307.7" cy="425.2" r="3.5" fill="#2878b5"/>
+<circle cx="420.6" cy="422.8" r="3.5" fill="#2878b5"/>
+<circle cx="533.4" cy="413.1" r="3.5" fill="#2878b5"/>
+<circle cx="646.3" cy="374.7" r="3.5" fill="#2878b5"/>
+<circle cx="759.1" cy="233.1" r="3.5" fill="#2878b5"/>
+<circle cx="872.0" cy="220.7" r="3.5" fill="#2878b5"/>
+<polyline points="82.0,425.9 307.7,424.7 420.6,421.0 533.4,406.6 646.3,352.0 759.1,180.6 872.0,175.6" fill="none" stroke="#e08b25" stroke-width="2.5"/>
+<circle cx="82.0" cy="425.9" r="3.5" fill="#e08b25"/>
+<circle cx="307.7" cy="424.7" r="3.5" fill="#e08b25"/>
+<circle cx="420.6" cy="421.0" r="3.5" fill="#e08b25"/>
+<circle cx="533.4" cy="406.6" r="3.5" fill="#e08b25"/>
+<circle cx="646.3" cy="352.0" r="3.5" fill="#e08b25"/>
+<circle cx="759.1" cy="180.6" r="3.5" fill="#e08b25"/>
+<circle cx="872.0" cy="175.6" r="3.5" fill="#e08b25"/>
+<polyline points="82.0,425.9 307.7,423.7 420.6,416.8 533.4,390.7 646.3,296.8 759.1,151.3 872.0,183.5" fill="none" stroke="#398a55" stroke-width="2.5"/>
+<circle cx="82.0" cy="425.9" r="3.5" fill="#398a55"/>
+<circle cx="307.7" cy="423.7" r="3.5" fill="#398a55"/>
+<circle cx="420.6" cy="416.8" r="3.5" fill="#398a55"/>
+<circle cx="533.4" cy="390.7" r="3.5" fill="#398a55"/>
+<circle cx="646.3" cy="296.8" r="3.5" fill="#398a55"/>
+<circle cx="759.1" cy="151.3" r="3.5" fill="#398a55"/>
+<circle cx="872.0" cy="183.5" r="3.5" fill="#398a55"/>
+<path d="M190,478 h25" stroke="#777777" stroke-width="3"/>
+<text x="222.0" y="482.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">staged</text>
+<path d="M355,478 h25" stroke="#2878b5" stroke-width="3"/>
+<text x="387.0" y="482.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">Host IPC</text>
+<path d="M520,478 h25" stroke="#e08b25" stroke-width="3"/>
+<text x="552.0" y="482.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">Event IPC d1</text>
+<path d="M685,478 h25" stroke="#398a55" stroke-width="3"/>
+<text x="717.0" y="482.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">Event IPC d2</text>
+<text x="18.0" y="52.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">GiB/s</text>
+<text x="450.0" y="486.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">Payload size (log scale)</text>
+</svg>

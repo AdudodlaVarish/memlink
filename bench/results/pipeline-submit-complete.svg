@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="470" viewBox="0 0 850 470">
+<rect width="100%" height="100%" fill="white"/>
+<text x="425.0" y="28" text-anchor="middle" font-family="sans-serif" font-size="19">64 MiB streaming: submission and completion</text>
+<path d="M82,58 V396 H822" fill="none" stroke="#333"/>
+<path d="M82,396.0 H822" stroke="#ddd"/>
+<text x="72.0" y="400.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">0</text>
+<path d="M82,328.4 H822" stroke="#ddd"/>
+<text x="72.0" y="332.4" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">900</text>
+<path d="M82,260.8 H822" stroke="#ddd"/>
+<text x="72.0" y="264.8" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">1800</text>
+<path d="M82,193.2 H822" stroke="#ddd"/>
+<text x="72.0" y="197.2" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">2700</text>
+<path d="M82,125.6 H822" stroke="#ddd"/>
+<text x="72.0" y="129.6" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">3600</text>
+<path d="M82,58.0 H822" stroke="#ddd"/>
+<text x="72.0" y="62.0" text-anchor="end" font-family="sans-serif" font-size="12" fill="#222">4500</text>
+<rect x="153.5" y="59.2" width="16" height="336.8" fill="#6699cc"/>
+<rect x="179.5" y="58.8" width="16" height="337.2" fill="#d17b3f"/>
+<text x="174.5" y="418.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">staged</text>
+<rect x="338.5" y="382.0" width="16" height="14.0" fill="#6699cc"/>
+<rect x="364.5" y="382.0" width="16" height="14.0" fill="#d17b3f"/>
+<text x="359.5" y="418.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">Host IPC</text>
+<rect x="523.5" y="394.8" width="16" height="1.2" fill="#6699cc"/>
+<rect x="549.5" y="384.5" width="16" height="11.5" fill="#d17b3f"/>
+<text x="544.5" y="418.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">Event d1</text>
+<rect x="708.5" y="395.5" width="16" height="0.5" fill="#6699cc"/>
+<rect x="734.5" y="384.1" width="16" height="11.9" fill="#d17b3f"/>
+<text x="729.5" y="418.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">Event d2</text>
+<rect x="330" y="444" width="14" height="14" fill="#6699cc"/>
+<text x="351.0" y="456.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">submission</text>
+<rect x="470" y="444" width="14" height="14" fill="#d17b3f"/>
+<text x="491.0" y="456.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">completion</text>
+<text x="18.0" y="52.0" text-anchor="start" font-family="sans-serif" font-size="12" fill="#222">ms</text>
+<text x="425.0" y="460.0" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#222">Time to submit and fully complete 200 verified messages</text>
+</svg>

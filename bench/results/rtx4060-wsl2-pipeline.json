@@ -292,7 +292,9 @@
         277281,
         274355,
         297011
-      ]
+      ],
+      "run_order": 1,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -534,7 +536,9 @@
         243707,
         242687,
         266035
-      ]
+      ],
+      "run_order": 2,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -785,7 +789,9 @@
         171783,
         168669,
         187942
-      ]
+      ],
+      "run_order": 3,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1036,7 +1042,9 @@
         170485,
         170351,
         169622
-      ]
+      ],
+      "run_order": 4,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1077,7 +1085,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 53504134,
       "final_drain_ns": 144257,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 5,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1118,7 +1128,9 @@
       "consumer_submission_system_cpu_ns": 753000,
       "consumer_submission_wall_ns": 46711851,
       "final_drain_ns": 119928,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 6,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1168,7 +1180,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 12559856,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 7,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1218,7 +1232,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9822039,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 8,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1259,7 +1275,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 46248957,
       "final_drain_ns": 114032,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 9,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1309,7 +1327,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 12845187,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 10,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1359,7 +1379,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 8596229,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 11,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1400,7 +1422,9 @@
       "consumer_submission_system_cpu_ns": 2521000,
       "consumer_submission_wall_ns": 52944152,
       "final_drain_ns": 139853,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 12,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1642,7 +1666,9 @@
         227967,
         246201,
         229698
-      ]
+      ],
+      "run_order": 13,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -1893,7 +1919,9 @@
         178690,
         171576,
         177969
-      ]
+      ],
+      "run_order": 14,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -2144,7 +2172,9 @@
         170606,
         178365,
         176732
-      ]
+      ],
+      "run_order": 15,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -2386,7 +2416,9 @@
         280946,
         261478,
         246568
-      ]
+      ],
+      "run_order": 16,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -2637,7 +2669,9 @@
         170935,
         175509,
         171032
-      ]
+      ],
+      "run_order": 17,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -2888,7 +2922,9 @@
         177559,
         174051,
         169738
-      ]
+      ],
+      "run_order": 18,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3130,7 +3166,9 @@
         303295,
         356289,
         336805
-      ]
+      ],
+      "run_order": 19,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3372,7 +3410,9 @@
         211082,
         226086,
         230408
-      ]
+      ],
+      "run_order": 20,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3422,7 +3462,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14853152,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 21,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3472,7 +3514,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7125810,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 22,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3513,7 +3557,9 @@
       "consumer_submission_system_cpu_ns": 366000,
       "consumer_submission_wall_ns": 54174637,
       "final_drain_ns": 146317,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 23,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3554,7 +3600,9 @@
       "consumer_submission_system_cpu_ns": 5438000,
       "consumer_submission_wall_ns": 46696038,
       "final_drain_ns": 115740,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 24,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3604,7 +3652,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7676663,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 25,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3645,7 +3695,9 @@
       "consumer_submission_system_cpu_ns": 6567000,
       "consumer_submission_wall_ns": 54312326,
       "final_drain_ns": 141060,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 26,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3686,7 +3738,9 @@
       "consumer_submission_system_cpu_ns": 2351000,
       "consumer_submission_wall_ns": 46691104,
       "final_drain_ns": 130107,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 27,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3736,7 +3790,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14154478,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 28,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -3987,7 +4043,9 @@
         183584,
         172289,
         171451
-      ]
+      ],
+      "run_order": 29,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -4229,7 +4287,9 @@
         249145,
         251663,
         249338
-      ]
+      ],
+      "run_order": 30,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -4471,7 +4531,9 @@
         367846,
         346341,
         345783
-      ]
+      ],
+      "run_order": 31,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -4722,7 +4784,9 @@
         170353,
         179571,
         175741
-      ]
+      ],
+      "run_order": 32,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -4964,7 +5028,9 @@
         254685,
         247752,
         266818
-      ]
+      ],
+      "run_order": 33,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5206,7 +5272,9 @@
         210456,
         210024,
         216705
-      ]
+      ],
+      "run_order": 34,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5457,7 +5525,9 @@
         184237,
         174059,
         171306
-      ]
+      ],
+      "run_order": 35,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5708,7 +5778,9 @@
         185381,
         170254,
         172402
-      ]
+      ],
+      "run_order": 36,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5749,7 +5821,9 @@
       "consumer_submission_system_cpu_ns": 3055000,
       "consumer_submission_wall_ns": 52679730,
       "final_drain_ns": 139452,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 37,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5790,7 +5864,9 @@
       "consumer_submission_system_cpu_ns": 4629000,
       "consumer_submission_wall_ns": 46865962,
       "final_drain_ns": 115681,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 38,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5840,7 +5916,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 12990415,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 39,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 4096,
@@ -5890,7 +5968,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 6618352,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 40,
+      "capacity_bytes": 4096
     },
     {
       "bytes": 65536,
@@ -6132,7 +6212,9 @@
         360572,
         326424,
         345983
-      ]
+      ],
+      "run_order": 41,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -6374,7 +6456,9 @@
         235530,
         225101,
         222152
-      ]
+      ],
+      "run_order": 42,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -6625,7 +6709,9 @@
         174147,
         173938,
         169550
-      ]
+      ],
+      "run_order": 43,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -6876,7 +6962,9 @@
         172178,
         173918,
         172952
-      ]
+      ],
+      "run_order": 44,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -6917,7 +7005,9 @@
       "consumer_submission_system_cpu_ns": 56000,
       "consumer_submission_wall_ns": 59776212,
       "final_drain_ns": 159227,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 45,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -6958,7 +7048,9 @@
       "consumer_submission_system_cpu_ns": 2131000,
       "consumer_submission_wall_ns": 46773270,
       "final_drain_ns": 168574,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 46,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7008,7 +7100,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 13343860,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 47,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7058,7 +7152,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7527046,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 48,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7099,7 +7195,9 @@
       "consumer_submission_system_cpu_ns": 4367000,
       "consumer_submission_wall_ns": 48098417,
       "final_drain_ns": 159290,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 49,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7149,7 +7247,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 11132799,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 50,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7199,7 +7299,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7634514,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 51,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7240,7 +7342,9 @@
       "consumer_submission_system_cpu_ns": 1997000,
       "consumer_submission_wall_ns": 62869510,
       "final_drain_ns": 192600,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 52,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7482,7 +7586,9 @@
         222650,
         220844,
         223650
-      ]
+      ],
+      "run_order": 53,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7733,7 +7839,9 @@
         172042,
         174011,
         174707
-      ]
+      ],
+      "run_order": 54,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -7984,7 +8092,9 @@
         174050,
         170200,
         173990
-      ]
+      ],
+      "run_order": 55,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -8226,7 +8336,9 @@
         303222,
         350396,
         290522
-      ]
+      ],
+      "run_order": 56,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -8477,7 +8589,9 @@
         198548,
         198807,
         197545
-      ]
+      ],
+      "run_order": 57,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -8728,7 +8842,9 @@
         169057,
         168517,
         170387
-      ]
+      ],
+      "run_order": 58,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -8970,7 +9086,9 @@
         331403,
         301545,
         297520
-      ]
+      ],
+      "run_order": 59,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9212,7 +9330,9 @@
         210649,
         210618,
         246571
-      ]
+      ],
+      "run_order": 60,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9262,7 +9382,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 13051569,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 61,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9312,7 +9434,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 6933231,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 62,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9353,7 +9477,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 66843057,
       "final_drain_ns": 151102,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 63,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9394,7 +9520,9 @@
       "consumer_submission_system_cpu_ns": 751000,
       "consumer_submission_wall_ns": 48438655,
       "final_drain_ns": 119760,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 64,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9444,7 +9572,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 8303493,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 65,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9485,7 +9615,9 @@
       "consumer_submission_system_cpu_ns": 10587000,
       "consumer_submission_wall_ns": 63544549,
       "final_drain_ns": 151814,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 66,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9526,7 +9658,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 46400627,
       "final_drain_ns": 147233,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 67,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9576,7 +9710,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14939814,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 68,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -9827,7 +9963,9 @@
         177831,
         179910,
         183259
-      ]
+      ],
+      "run_order": 69,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -10069,7 +10207,9 @@
         287486,
         294318,
         302706
-      ]
+      ],
+      "run_order": 70,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -10311,7 +10451,9 @@
         210949,
         213579,
         216207
-      ]
+      ],
+      "run_order": 71,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -10562,7 +10704,9 @@
         172133,
         172093,
         169510
-      ]
+      ],
+      "run_order": 72,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -10804,7 +10948,9 @@
         314988,
         297879,
         299035
-      ]
+      ],
+      "run_order": 73,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11046,7 +11192,9 @@
         220766,
         221656,
         219366
-      ]
+      ],
+      "run_order": 74,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11297,7 +11445,9 @@
         170732,
         170904,
         170321
-      ]
+      ],
+      "run_order": 75,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11548,7 +11698,9 @@
         169164,
         168042,
         183170
-      ]
+      ],
+      "run_order": 76,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11589,7 +11741,9 @@
       "consumer_submission_system_cpu_ns": 9969000,
       "consumer_submission_wall_ns": 63130596,
       "final_drain_ns": 161274,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 77,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11630,7 +11784,9 @@
       "consumer_submission_system_cpu_ns": 6024000,
       "consumer_submission_wall_ns": 46778656,
       "final_drain_ns": 122344,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 78,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11680,7 +11836,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 11553899,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 79,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 65536,
@@ -11730,7 +11888,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7240365,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 80,
+      "capacity_bytes": 65536
     },
     {
       "bytes": 262144,
@@ -11972,7 +12132,9 @@
         484786,
         462294,
         449343
-      ]
+      ],
+      "run_order": 81,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12214,7 +12376,9 @@
         212609,
         219595,
         211611
-      ]
+      ],
+      "run_order": 82,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12465,7 +12629,9 @@
         176527,
         175183,
         174587
-      ]
+      ],
+      "run_order": 83,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12716,7 +12882,9 @@
         181343,
         203048,
         206540
-      ]
+      ],
+      "run_order": 84,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12757,7 +12925,9 @@
       "consumer_submission_system_cpu_ns": 7464000,
       "consumer_submission_wall_ns": 95743959,
       "final_drain_ns": 207035,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 85,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12798,7 +12968,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 47659111,
       "final_drain_ns": 116788,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 86,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12848,7 +13020,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 12157654,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 87,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12898,7 +13072,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7235880,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 88,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12939,7 +13115,9 @@
       "consumer_submission_system_cpu_ns": 891000,
       "consumer_submission_wall_ns": 46914938,
       "final_drain_ns": 152660,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 89,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -12989,7 +13167,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 12280297,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 90,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -13039,7 +13219,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 4118577,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 91,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -13080,7 +13262,9 @@
       "consumer_submission_system_cpu_ns": 11657000,
       "consumer_submission_wall_ns": 91073480,
       "final_drain_ns": 172563,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 92,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -13322,7 +13506,9 @@
         220476,
         222465,
         216376
-      ]
+      ],
+      "run_order": 93,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -13573,7 +13759,9 @@
         177953,
         189274,
         175511
-      ]
+      ],
+      "run_order": 94,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -13824,7 +14012,9 @@
         175298,
         204969,
         180469
-      ]
+      ],
+      "run_order": 95,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -14066,7 +14256,9 @@
         368633,
         388769,
         378135
-      ]
+      ],
+      "run_order": 96,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -14317,7 +14509,9 @@
         170626,
         209208,
         184485
-      ]
+      ],
+      "run_order": 97,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -14568,7 +14762,9 @@
         176624,
         170881,
         171170
-      ]
+      ],
+      "run_order": 98,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -14810,7 +15006,9 @@
         347994,
         341570,
         345145
-      ]
+      ],
+      "run_order": 99,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15052,7 +15250,9 @@
         224397,
         221251,
         229690
-      ]
+      ],
+      "run_order": 100,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15102,7 +15302,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 13792814,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 101,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15152,7 +15354,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9187994,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 102,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15193,7 +15397,9 @@
       "consumer_submission_system_cpu_ns": 24216000,
       "consumer_submission_wall_ns": 85958853,
       "final_drain_ns": 202702,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 103,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15234,7 +15440,9 @@
       "consumer_submission_system_cpu_ns": 4594000,
       "consumer_submission_wall_ns": 46790365,
       "final_drain_ns": 119879,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 104,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15284,7 +15492,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9431373,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 105,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15325,7 +15535,9 @@
       "consumer_submission_system_cpu_ns": 6247000,
       "consumer_submission_wall_ns": 82397954,
       "final_drain_ns": 169925,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 106,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15366,7 +15578,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 47301724,
       "final_drain_ns": 114645,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 107,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15416,7 +15630,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14400766,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 108,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15667,7 +15883,9 @@
         170016,
         171117,
         174549
-      ]
+      ],
+      "run_order": 109,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -15909,7 +16127,9 @@
         380789,
         398885,
         383383
-      ]
+      ],
+      "run_order": 110,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -16151,7 +16371,9 @@
         274010,
         227371,
         222183
-      ]
+      ],
+      "run_order": 111,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -16402,7 +16624,9 @@
         172632,
         171857,
         178022
-      ]
+      ],
+      "run_order": 112,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -16644,7 +16868,9 @@
         457850,
         491981,
         461081
-      ]
+      ],
+      "run_order": 113,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -16886,7 +17112,9 @@
         217297,
         230433,
         223690
-      ]
+      ],
+      "run_order": 114,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17137,7 +17365,9 @@
         179709,
         179424,
         172168
-      ]
+      ],
+      "run_order": 115,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17388,7 +17618,9 @@
         193131,
         197936,
         167825
-      ]
+      ],
+      "run_order": 116,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17429,7 +17661,9 @@
       "consumer_submission_system_cpu_ns": 10161000,
       "consumer_submission_wall_ns": 93205001,
       "final_drain_ns": 194362,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 117,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17470,7 +17704,9 @@
       "consumer_submission_system_cpu_ns": 2677000,
       "consumer_submission_wall_ns": 48220238,
       "final_drain_ns": 117238,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 118,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17520,7 +17756,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 11519443,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 119,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 262144,
@@ -17570,7 +17808,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 8921539,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 120,
+      "capacity_bytes": 262144
     },
     {
       "bytes": 1048576,
@@ -17812,7 +18052,9 @@
         717624,
         710469,
         719761
-      ]
+      ],
+      "run_order": 121,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18054,7 +18296,9 @@
         214767,
         215205,
         217707
-      ]
+      ],
+      "run_order": 122,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18305,7 +18549,9 @@
         177221,
         175750,
         177992
-      ]
+      ],
+      "run_order": 123,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18556,7 +18802,9 @@
         181736,
         174804,
         195248
-      ]
+      ],
+      "run_order": 124,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18597,7 +18845,9 @@
       "consumer_submission_system_cpu_ns": 46521000,
       "consumer_submission_wall_ns": 164984097,
       "final_drain_ns": 301510,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 125,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18638,7 +18888,9 @@
       "consumer_submission_system_cpu_ns": 7701000,
       "consumer_submission_wall_ns": 49186786,
       "final_drain_ns": 152367,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 126,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18688,7 +18940,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14991309,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 127,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18738,7 +18992,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 8797741,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 128,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18779,7 +19035,9 @@
       "consumer_submission_system_cpu_ns": 16045000,
       "consumer_submission_wall_ns": 48033024,
       "final_drain_ns": 143175,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 129,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18829,7 +19087,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14565438,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 130,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18879,7 +19139,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9675957,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 131,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -18920,7 +19182,9 @@
       "consumer_submission_system_cpu_ns": 41157000,
       "consumer_submission_wall_ns": 158538862,
       "final_drain_ns": 264132,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 132,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -19162,7 +19426,9 @@
         239879,
         239358,
         242552
-      ]
+      ],
+      "run_order": 133,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -19413,7 +19679,9 @@
         174725,
         172645,
         181076
-      ]
+      ],
+      "run_order": 134,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -19664,7 +19932,9 @@
         176620,
         178845,
         177414
-      ]
+      ],
+      "run_order": 135,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -19906,7 +20176,9 @@
         721087,
         698350,
         724370
-      ]
+      ],
+      "run_order": 136,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20157,7 +20429,9 @@
         180708,
         177388,
         174912
-      ]
+      ],
+      "run_order": 137,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20408,7 +20682,9 @@
         198244,
         185132,
         183414
-      ]
+      ],
+      "run_order": 138,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20650,7 +20926,9 @@
         730760,
         695822,
         727012
-      ]
+      ],
+      "run_order": 139,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20892,7 +21170,9 @@
         316160,
         266901,
         259757
-      ]
+      ],
+      "run_order": 140,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20942,7 +21222,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 15148316,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 141,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -20992,7 +21274,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 7968203,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 142,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21033,7 +21317,9 @@
       "consumer_submission_system_cpu_ns": 28657000,
       "consumer_submission_wall_ns": 149481431,
       "final_drain_ns": 244926,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 143,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21074,7 +21360,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 46610004,
       "final_drain_ns": 117395,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 144,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21124,7 +21412,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 8899884,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 145,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21165,7 +21455,9 @@
       "consumer_submission_system_cpu_ns": 12805000,
       "consumer_submission_wall_ns": 134903243,
       "final_drain_ns": 277320,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 146,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21206,7 +21498,9 @@
       "consumer_submission_system_cpu_ns": 1999000,
       "consumer_submission_wall_ns": 46452307,
       "final_drain_ns": 119144,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 147,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21256,7 +21550,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 15900814,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 148,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21507,7 +21803,9 @@
         197457,
         177961,
         174786
-      ]
+      ],
+      "run_order": 149,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21749,7 +22047,9 @@
         708627,
         717377,
         682527
-      ]
+      ],
+      "run_order": 150,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -21991,7 +22291,9 @@
         218831,
         218655,
         215264
-      ]
+      ],
+      "run_order": 151,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -22242,7 +22544,9 @@
         182463,
         174502,
         295195
-      ]
+      ],
+      "run_order": 152,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -22484,7 +22788,9 @@
         708296,
         722801,
         682646
-      ]
+      ],
+      "run_order": 153,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -22726,7 +23032,9 @@
         235239,
         215460,
         217910
-      ]
+      ],
+      "run_order": 154,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -22977,7 +23285,9 @@
         173954,
         179474,
         177186
-      ]
+      ],
+      "run_order": 155,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -23228,7 +23538,9 @@
         174770,
         173381,
         173255
-      ]
+      ],
+      "run_order": 156,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -23269,7 +23581,9 @@
       "consumer_submission_system_cpu_ns": 35484000,
       "consumer_submission_wall_ns": 167850663,
       "final_drain_ns": 332022,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 157,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -23310,7 +23624,9 @@
       "consumer_submission_system_cpu_ns": 2420000,
       "consumer_submission_wall_ns": 46139544,
       "final_drain_ns": 120041,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 158,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -23360,7 +23676,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14672270,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 159,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 1048576,
@@ -23410,7 +23728,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9558717,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 160,
+      "capacity_bytes": 1048576
     },
     {
       "bytes": 4194304,
@@ -23652,7 +23972,9 @@
         1515461,
         1789685,
         1732472
-      ]
+      ],
+      "run_order": 161,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -23894,7 +24216,9 @@
         326280,
         235015,
         214291
-      ]
+      ],
+      "run_order": 162,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24145,7 +24469,9 @@
         181591,
         192035,
         180890
-      ]
+      ],
+      "run_order": 163,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24396,7 +24722,9 @@
         186560,
         181207,
         184430
-      ]
+      ],
+      "run_order": 164,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24437,7 +24765,9 @@
       "consumer_submission_system_cpu_ns": 103229000,
       "consumer_submission_wall_ns": 352690576,
       "final_drain_ns": 537963,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 165,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24478,7 +24808,9 @@
       "consumer_submission_system_cpu_ns": 5938000,
       "consumer_submission_wall_ns": 46706086,
       "final_drain_ns": 131902,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 166,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24528,7 +24860,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 14025404,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 167,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24578,7 +24912,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 3334323,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 168,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24619,7 +24955,9 @@
       "consumer_submission_system_cpu_ns": 401000,
       "consumer_submission_wall_ns": 48465566,
       "final_drain_ns": 125418,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 169,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24669,7 +25007,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 17018556,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 170,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24719,7 +25059,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 11124684,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 171,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -24760,7 +25102,9 @@
       "consumer_submission_system_cpu_ns": 95541000,
       "consumer_submission_wall_ns": 349470188,
       "final_drain_ns": 565770,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 172,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -25002,7 +25346,9 @@
         217638,
         218513,
         254846
-      ]
+      ],
+      "run_order": 173,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -25253,7 +25599,9 @@
         188288,
         181418,
         183551
-      ]
+      ],
+      "run_order": 174,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -25504,7 +25852,9 @@
         180940,
         180275,
         179931
-      ]
+      ],
+      "run_order": 175,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -25746,7 +26096,9 @@
         2074948,
         1693759,
         1551315
-      ]
+      ],
+      "run_order": 176,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -25997,7 +26349,9 @@
         166317,
         162384,
         162127
-      ]
+      ],
+      "run_order": 177,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26248,7 +26602,9 @@
         167308,
         165503,
         165859
-      ]
+      ],
+      "run_order": 178,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26490,7 +26846,9 @@
         1702499,
         1536428,
         1583392
-      ]
+      ],
+      "run_order": 179,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26732,7 +27090,9 @@
         210494,
         213526,
         210061
-      ]
+      ],
+      "run_order": 180,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26782,7 +27142,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 15886178,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 181,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26832,7 +27194,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 11022507,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 182,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26873,7 +27237,9 @@
       "consumer_submission_system_cpu_ns": 94034000,
       "consumer_submission_wall_ns": 338081307,
       "final_drain_ns": 563419,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 183,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26914,7 +27280,9 @@
       "consumer_submission_system_cpu_ns": 2770000,
       "consumer_submission_wall_ns": 42950144,
       "final_drain_ns": 117702,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 184,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -26964,7 +27332,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 9211758,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 185,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27005,7 +27375,9 @@
       "consumer_submission_system_cpu_ns": 98978000,
       "consumer_submission_wall_ns": 336956932,
       "final_drain_ns": 547328,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 186,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27046,7 +27418,9 @@
       "consumer_submission_system_cpu_ns": 3980000,
       "consumer_submission_wall_ns": 48556524,
       "final_drain_ns": 123392,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 187,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27096,7 +27470,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 17151978,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 188,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27347,7 +27723,9 @@
         181548,
         185752,
         185943
-      ]
+      ],
+      "run_order": 189,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27589,7 +27967,9 @@
         1698695,
         1592737,
         1675344
-      ]
+      ],
+      "run_order": 190,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -27831,7 +28211,9 @@
         252442,
         261743,
         282641
-      ]
+      ],
+      "run_order": 191,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -28082,7 +28464,9 @@
         182858,
         191743,
         192666
-      ]
+      ],
+      "run_order": 192,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -28324,7 +28708,9 @@
         1652013,
         2058810,
         1639498
-      ]
+      ],
+      "run_order": 193,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -28566,7 +28952,9 @@
         246711,
         223978,
         230356
-      ]
+      ],
+      "run_order": 194,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -28817,7 +29205,9 @@
         167472,
         168473,
         166551
-      ]
+      ],
+      "run_order": 195,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -29068,7 +29458,9 @@
         182305,
         183643,
         182999
-      ]
+      ],
+      "run_order": 196,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -29109,7 +29501,9 @@
       "consumer_submission_system_cpu_ns": 94580000,
       "consumer_submission_wall_ns": 346622460,
       "final_drain_ns": 522820,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 197,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -29150,7 +29544,9 @@
       "consumer_submission_system_cpu_ns": 7994000,
       "consumer_submission_wall_ns": 46418487,
       "final_drain_ns": 153518,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 198,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -29200,7 +29596,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 16100009,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 199,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 4194304,
@@ -29250,7 +29648,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 10259935,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 200,
+      "capacity_bytes": 4194304
     },
     {
       "bytes": 16777216,
@@ -29492,7 +29892,9 @@
         5586562,
         6260763,
         5896101
-      ]
+      ],
+      "run_order": 201,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -29734,7 +30136,9 @@
         261927,
         261286,
         257783
-      ]
+      ],
+      "run_order": 202,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -29985,7 +30389,9 @@
         215300,
         226832,
         232805
-      ]
+      ],
+      "run_order": 203,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30236,7 +30642,9 @@
         259766,
         243751,
         244593
-      ]
+      ],
+      "run_order": 204,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30277,7 +30685,9 @@
       "consumer_submission_system_cpu_ns": 363152000,
       "consumer_submission_wall_ns": 1168831910,
       "final_drain_ns": 1669816,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 205,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30318,7 +30728,9 @@
       "consumer_submission_system_cpu_ns": 5251000,
       "consumer_submission_wall_ns": 59673925,
       "final_drain_ns": 140138,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 206,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30368,7 +30780,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 21415508,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 207,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30418,7 +30832,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 29030265,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 208,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30459,7 +30875,9 @@
       "consumer_submission_system_cpu_ns": 6923000,
       "consumer_submission_wall_ns": 57368912,
       "final_drain_ns": 151120,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 209,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30509,7 +30927,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 22662241,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 210,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30559,7 +30979,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 28117007,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 211,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30600,7 +31022,9 @@
       "consumer_submission_system_cpu_ns": 385972000,
       "consumer_submission_wall_ns": 1160380543,
       "final_drain_ns": 1608722,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 212,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -30842,7 +31266,9 @@
         233605,
         249730,
         242120
-      ]
+      ],
+      "run_order": 213,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -31093,7 +31519,9 @@
         178804,
         193627,
         178034
-      ]
+      ],
+      "run_order": 214,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -31344,7 +31772,9 @@
         235680,
         231691,
         237014
-      ]
+      ],
+      "run_order": 215,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -31586,7 +32016,9 @@
         5982526,
         5634147,
         5198230
-      ]
+      ],
+      "run_order": 216,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -31837,7 +32269,9 @@
         180910,
         177506,
         173805
-      ]
+      ],
+      "run_order": 217,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32088,7 +32522,9 @@
         243245,
         250023,
         241045
-      ]
+      ],
+      "run_order": 218,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32330,7 +32766,9 @@
         6090687,
         5767749,
         6003908
-      ]
+      ],
+      "run_order": 219,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32572,7 +33010,9 @@
         281095,
         269262,
         285874
-      ]
+      ],
+      "run_order": 220,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32622,7 +33062,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 19204507,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 221,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32672,7 +33114,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 25075720,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 222,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32713,7 +33157,9 @@
       "consumer_submission_system_cpu_ns": 349979000,
       "consumer_submission_wall_ns": 1166760124,
       "final_drain_ns": 1624297,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 223,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32754,7 +33200,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 49687709,
       "final_drain_ns": 118678,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 224,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32804,7 +33252,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 27155798,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 225,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32845,7 +33295,9 @@
       "consumer_submission_system_cpu_ns": 338240000,
       "consumer_submission_wall_ns": 1156099966,
       "final_drain_ns": 1557439,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 226,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32886,7 +33338,9 @@
       "consumer_submission_system_cpu_ns": 0,
       "consumer_submission_wall_ns": 47551632,
       "final_drain_ns": 116571,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 227,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -32936,7 +33390,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 18643149,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 228,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -33187,7 +33643,9 @@
         252860,
         237667,
         257141
-      ]
+      ],
+      "run_order": 229,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -33429,7 +33887,9 @@
         5168557,
         5342245,
         5873093
-      ]
+      ],
+      "run_order": 230,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -33671,7 +34131,9 @@
         225499,
         227009,
         234617
-      ]
+      ],
+      "run_order": 231,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -33922,7 +34384,9 @@
         211813,
         214856,
         212791
-      ]
+      ],
+      "run_order": 232,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34164,7 +34628,9 @@
         5879953,
         6090425,
         6197186
-      ]
+      ],
+      "run_order": 233,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34406,7 +34872,9 @@
         255068,
         237231,
         222861
-      ]
+      ],
+      "run_order": 234,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34657,7 +35125,9 @@
         217928,
         219608,
         217763
-      ]
+      ],
+      "run_order": 235,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34908,7 +35378,9 @@
         257533,
         257548,
         235282
-      ]
+      ],
+      "run_order": 236,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34949,7 +35421,9 @@
       "consumer_submission_system_cpu_ns": 379071000,
       "consumer_submission_wall_ns": 1201469223,
       "final_drain_ns": 1583383,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 237,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -34990,7 +35464,9 @@
       "consumer_submission_system_cpu_ns": 2592000,
       "consumer_submission_wall_ns": 48151008,
       "final_drain_ns": 155810,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 238,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -35040,7 +35516,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 16796189,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 239,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 16777216,
@@ -35090,7 +35568,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 24039163,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 240,
+      "capacity_bytes": 16777216
     },
     {
       "bytes": 67108864,
@@ -35332,7 +35812,9 @@
         22251725,
         21718018,
         22126092
-      ]
+      ],
+      "run_order": 241,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -35574,7 +36056,9 @@
         806969,
         893435,
         870542
-      ]
+      ],
+      "run_order": 242,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -35825,7 +36309,9 @@
         746251,
         800283,
         751321
-      ]
+      ],
+      "run_order": 243,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36076,7 +36562,9 @@
         738448,
         771245,
         757323
-      ]
+      ],
+      "run_order": 244,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36117,7 +36605,9 @@
       "consumer_submission_system_cpu_ns": 1413548000,
       "consumer_submission_wall_ns": 4521753548,
       "final_drain_ns": 5904221,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 245,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36158,7 +36648,9 @@
       "consumer_submission_system_cpu_ns": 16453000,
       "consumer_submission_wall_ns": 185400577,
       "final_drain_ns": 565501,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 246,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36208,7 +36700,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 140609089,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 247,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36258,7 +36752,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 152859108,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 248,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36299,7 +36795,9 @@
       "consumer_submission_system_cpu_ns": 2995000,
       "consumer_submission_wall_ns": 174740489,
       "final_drain_ns": 483208,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 249,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36349,7 +36847,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 132375566,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 250,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36399,7 +36899,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 146590884,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 251,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36440,7 +36942,9 @@
       "consumer_submission_system_cpu_ns": 1444759000,
       "consumer_submission_wall_ns": 4489955833,
       "final_drain_ns": 6017768,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 252,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36682,7 +37186,9 @@
         845688,
         829288,
         807886
-      ]
+      ],
+      "run_order": 253,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -36933,7 +37439,9 @@
         845636,
         842958,
         841101
-      ]
+      ],
+      "run_order": 254,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -37184,7 +37692,9 @@
         756015,
         800685,
         736964
-      ]
+      ],
+      "run_order": 255,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -37426,7 +37936,9 @@
         22439720,
         22120621,
         22964432
-      ]
+      ],
+      "run_order": 256,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -37677,7 +38189,9 @@
         818300,
         814024,
         832145
-      ]
+      ],
+      "run_order": 257,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -37928,7 +38442,9 @@
         759380,
         774876,
         740091
-      ]
+      ],
+      "run_order": 258,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38170,7 +38686,9 @@
         21041622,
         21278725,
         22048555
-      ]
+      ],
+      "run_order": 259,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38412,7 +38930,9 @@
         879255,
         878979,
         875348
-      ]
+      ],
+      "run_order": 260,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38462,7 +38982,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 123035358,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 261,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38512,7 +39034,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 150599936,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 262,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38553,7 +39077,9 @@
       "consumer_submission_system_cpu_ns": 1424227000,
       "consumer_submission_wall_ns": 4515161459,
       "final_drain_ns": 5947028,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 263,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38594,7 +39120,9 @@
       "consumer_submission_system_cpu_ns": 4385000,
       "consumer_submission_wall_ns": 186714511,
       "final_drain_ns": 606344,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 264,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38644,7 +39172,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 150305257,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 265,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38685,7 +39215,9 @@
       "consumer_submission_system_cpu_ns": 1478982000,
       "consumer_submission_wall_ns": 4478998180,
       "final_drain_ns": 6058207,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 266,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38726,7 +39258,9 @@
       "consumer_submission_system_cpu_ns": 3933000,
       "consumer_submission_wall_ns": 191762177,
       "final_drain_ns": 567342,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 267,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -38776,7 +39310,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 136149930,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 268,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -39027,7 +39563,9 @@
         803513,
         807695,
         833930
-      ]
+      ],
+      "run_order": 269,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -39269,7 +39807,9 @@
         22481565,
         22346737,
         22827183
-      ]
+      ],
+      "run_order": 270,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -39511,7 +40051,9 @@
         855553,
         865929,
         884633
-      ]
+      ],
+      "run_order": 271,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -39762,7 +40304,9 @@
         840294,
         836070,
         876981
-      ]
+      ],
+      "run_order": 272,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40004,7 +40548,9 @@
         21669257,
         22164566,
         21088997
-      ]
+      ],
+      "run_order": 273,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40246,7 +40792,9 @@
         939820,
         934629,
         880493
-      ]
+      ],
+      "run_order": 274,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40497,7 +41045,9 @@
         832199,
         813520,
         797037
-      ]
+      ],
+      "run_order": 275,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40748,7 +41298,9 @@
         735047,
         777759,
         804057
-      ]
+      ],
+      "run_order": 276,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40789,7 +41341,9 @@
       "consumer_submission_system_cpu_ns": 1451205000,
       "consumer_submission_wall_ns": 4456096585,
       "final_drain_ns": 6067850,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 277,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40830,7 +41384,9 @@
       "consumer_submission_system_cpu_ns": 12123000,
       "consumer_submission_wall_ns": 193664973,
       "final_drain_ns": 576359,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 278,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40880,7 +41436,9 @@
       "full_queue_acquires": 218,
       "max_unacknowledged": 1,
       "final_drain_ns": 138671274,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 279,
+      "capacity_bytes": 67108864
     },
     {
       "bytes": 67108864,
@@ -40930,7 +41488,9 @@
       "full_queue_acquires": 216,
       "max_unacknowledged": 2,
       "final_drain_ns": 167481179,
-      "sample_ns": []
+      "sample_ns": [],
+      "run_order": 280,
+      "capacity_bytes": 67108864
     }
   ],
   "summary": [
@@ -41031,6 +41591,15 @@
       "submission_ns": 35420150,
       "completion_ns": 35452316,
       "shutdown_ns": 746230,
+      "logical_capacity_bytes": 4096,
+      "slot_stride_bytes": 4096,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 32166,
       "producer_stream_init_ns": 964030894,
       "producer_resource_setup_ns": 3306808,
@@ -41074,6 +41643,15 @@
       "submission_ns": 34970695,
       "completion_ns": 35000862,
       "shutdown_ns": 709402,
+      "logical_capacity_bytes": 4096,
+      "slot_stride_bytes": 4096,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30167,
       "producer_stream_init_ns": 870507939,
       "producer_resource_setup_ns": 2858915,
@@ -41187,6 +41765,15 @@
       "submission_ns": 16837633,
       "completion_ns": 29845860,
       "shutdown_ns": 859435,
+      "logical_capacity_bytes": 4096,
+      "slot_stride_bytes": 4096,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 11035265,
+      "acquire_ack_wait_max_ns": 238555,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 12990415,
       "producer_stream_init_ns": 816108530,
       "producer_resource_setup_ns": 2792082,
@@ -41222,6 +41809,15 @@
       "submission_ns": 8268585,
       "completion_ns": 15968419,
       "shutdown_ns": 849536,
+      "logical_capacity_bytes": 4096,
+      "slot_stride_bytes": 4096,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 3915389,
+      "acquire_ack_wait_max_ns": 252660,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 7676663,
       "producer_stream_init_ns": 795790438,
       "producer_resource_setup_ns": 2941006,
@@ -41343,6 +41939,15 @@
       "submission_ns": 35165495,
       "completion_ns": 35196195,
       "shutdown_ns": 721546,
+      "logical_capacity_bytes": 65536,
+      "slot_stride_bytes": 65536,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30700,
       "producer_stream_init_ns": 920032425,
       "producer_resource_setup_ns": 3281527,
@@ -41386,6 +41991,15 @@
       "submission_ns": 35370619,
       "completion_ns": 35414332,
       "shutdown_ns": 727647,
+      "logical_capacity_bytes": 65536,
+      "slot_stride_bytes": 65536,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 31785,
       "producer_stream_init_ns": 808715681,
       "producer_resource_setup_ns": 2939475,
@@ -41499,6 +42113,15 @@
       "submission_ns": 16862947,
       "completion_ns": 29902433,
       "shutdown_ns": 939994,
+      "logical_capacity_bytes": 65536,
+      "slot_stride_bytes": 65536,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 12153382,
+      "acquire_ack_wait_max_ns": 265229,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 13051569,
       "producer_stream_init_ns": 918050911,
       "producer_resource_setup_ns": 2915039,
@@ -41534,6 +42157,15 @@
       "submission_ns": 8520772,
       "completion_ns": 16023046,
       "shutdown_ns": 877570,
+      "logical_capacity_bytes": 65536,
+      "slot_stride_bytes": 65536,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4787942,
+      "acquire_ack_wait_max_ns": 227314,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 7527046,
       "producer_stream_init_ns": 945529194,
       "producer_resource_setup_ns": 3757502,
@@ -41655,6 +42287,15 @@
       "submission_ns": 36171981,
       "completion_ns": 36202514,
       "shutdown_ns": 724469,
+      "logical_capacity_bytes": 262144,
+      "slot_stride_bytes": 262144,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 31207,
       "producer_stream_init_ns": 796509818,
       "producer_resource_setup_ns": 3028270,
@@ -41698,6 +42339,15 @@
       "submission_ns": 36174784,
       "completion_ns": 36205416,
       "shutdown_ns": 690267,
+      "logical_capacity_bytes": 262144,
+      "slot_stride_bytes": 262144,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 29485,
       "producer_stream_init_ns": 326475445,
       "producer_resource_setup_ns": 2959835,
@@ -41811,6 +42461,15 @@
       "submission_ns": 17833942,
       "completion_ns": 30103779,
       "shutdown_ns": 886877,
+      "logical_capacity_bytes": 262144,
+      "slot_stride_bytes": 262144,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 12214147,
+      "acquire_ack_wait_max_ns": 346651,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 12280297,
       "producer_stream_init_ns": 980451102,
       "producer_resource_setup_ns": 3660915,
@@ -41846,6 +42505,15 @@
       "submission_ns": 7512107,
       "completion_ns": 16224681,
       "shutdown_ns": 854844,
+      "logical_capacity_bytes": 262144,
+      "slot_stride_bytes": 262144,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4648265,
+      "acquire_ack_wait_max_ns": 289092,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 8921539,
       "producer_stream_init_ns": 997629823,
       "producer_resource_setup_ns": 2814788,
@@ -41967,6 +42635,15 @@
       "submission_ns": 37144217,
       "completion_ns": 37173586,
       "shutdown_ns": 747343,
+      "logical_capacity_bytes": 1048576,
+      "slot_stride_bytes": 1048576,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30596,
       "producer_stream_init_ns": 816603780,
       "producer_resource_setup_ns": 3103899,
@@ -42010,6 +42687,15 @@
       "submission_ns": 36334130,
       "completion_ns": 36364309,
       "shutdown_ns": 690669,
+      "logical_capacity_bytes": 1048576,
+      "slot_stride_bytes": 1048576,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 31720,
       "producer_stream_init_ns": 777073061,
       "producer_resource_setup_ns": 2805251,
@@ -42123,6 +42809,15 @@
       "submission_ns": 15852821,
       "completion_ns": 30843111,
       "shutdown_ns": 929639,
+      "logical_capacity_bytes": 1048576,
+      "slot_stride_bytes": 1048576,
+      "allocation_bytes": 2097152,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 11104524,
+      "acquire_ack_wait_max_ns": 280376,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 14991309,
       "producer_stream_init_ns": 793038411,
       "producer_resource_setup_ns": 2689273,
@@ -42158,6 +42853,15 @@
       "submission_ns": 8110565,
       "completion_ns": 16969199,
       "shutdown_ns": 909189,
+      "logical_capacity_bytes": 1048576,
+      "slot_stride_bytes": 1048576,
+      "allocation_bytes": 2097152,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4539122,
+      "acquire_ack_wait_max_ns": 242344,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 8899884,
       "producer_stream_init_ns": 1047839409,
       "producer_resource_setup_ns": 2863306,
@@ -42279,6 +42983,15 @@
       "submission_ns": 37065292,
       "completion_ns": 37096238,
       "shutdown_ns": 761361,
+      "logical_capacity_bytes": 4194304,
+      "slot_stride_bytes": 4194304,
+      "allocation_bytes": 4194304,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30738,
       "producer_stream_init_ns": 936872090,
       "producer_resource_setup_ns": 3147145,
@@ -42322,6 +43035,15 @@
       "submission_ns": 37295825,
       "completion_ns": 37326262,
       "shutdown_ns": 769662,
+      "logical_capacity_bytes": 4194304,
+      "slot_stride_bytes": 4194304,
+      "allocation_bytes": 8388608,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30437,
       "producer_stream_init_ns": 471120957,
       "producer_resource_setup_ns": 2960098,
@@ -42435,6 +43157,15 @@
       "submission_ns": 16257919,
       "completion_ns": 32376169,
       "shutdown_ns": 908310,
+      "logical_capacity_bytes": 4194304,
+      "slot_stride_bytes": 4194304,
+      "allocation_bytes": 4194304,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 11633930,
+      "acquire_ack_wait_max_ns": 353307,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 16100009,
       "producer_stream_init_ns": 941420167,
       "producer_resource_setup_ns": 2892843,
@@ -42470,6 +43201,15 @@
       "submission_ns": 7547886,
       "completion_ns": 18542197,
       "shutdown_ns": 996709,
+      "logical_capacity_bytes": 4194304,
+      "slot_stride_bytes": 4194304,
+      "allocation_bytes": 8388608,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4186709,
+      "acquire_ack_wait_max_ns": 265433,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 10259935,
       "producer_stream_init_ns": 798126534,
       "producer_resource_setup_ns": 3209538,
@@ -42591,6 +43331,15 @@
       "submission_ns": 43927919,
       "completion_ns": 43957158,
       "shutdown_ns": 784473,
+      "logical_capacity_bytes": 16777216,
+      "slot_stride_bytes": 16777216,
+      "allocation_bytes": 16777216,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 30715,
       "producer_stream_init_ns": 893384893,
       "producer_resource_setup_ns": 3588864,
@@ -42634,6 +43383,15 @@
       "submission_ns": 49937680,
       "completion_ns": 49968035,
       "shutdown_ns": 803937,
+      "logical_capacity_bytes": 16777216,
+      "slot_stride_bytes": 16777216,
+      "allocation_bytes": 33554432,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 29799,
       "producer_stream_init_ns": 876121703,
       "producer_resource_setup_ns": 4784839,
@@ -42747,6 +43505,15 @@
       "submission_ns": 16437061,
       "completion_ns": 39055585,
       "shutdown_ns": 962380,
+      "logical_capacity_bytes": 16777216,
+      "slot_stride_bytes": 16777216,
+      "allocation_bytes": 16777216,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 11325894,
+      "acquire_ack_wait_max_ns": 342149,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 19204507,
       "producer_stream_init_ns": 1466850800,
       "producer_resource_setup_ns": 3955617,
@@ -42782,6 +43549,15 @@
       "submission_ns": 7667447,
       "completion_ns": 34890613,
       "shutdown_ns": 966189,
+      "logical_capacity_bytes": 16777216,
+      "slot_stride_bytes": 16777216,
+      "allocation_bytes": 33554432,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4217782,
+      "acquire_ack_wait_max_ns": 285967,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 27155798,
       "producer_stream_init_ns": 830112078,
       "producer_resource_setup_ns": 4459574,
@@ -42903,6 +43679,15 @@
       "submission_ns": 166685980,
       "completion_ns": 166715435,
       "shutdown_ns": 831823,
+      "logical_capacity_bytes": 67108864,
+      "slot_stride_bytes": 67108864,
+      "allocation_bytes": 67108864,
+      "event_count": 2,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 31989,
       "producer_stream_init_ns": 801924165,
       "producer_resource_setup_ns": 6378181,
@@ -42946,6 +43731,15 @@
       "submission_ns": 155726373,
       "completion_ns": 155758432,
       "shutdown_ns": 813186,
+      "logical_capacity_bytes": 67108864,
+      "slot_stride_bytes": 67108864,
+      "allocation_bytes": 134217728,
+      "event_count": 4,
+      "acquire_ack_waits": 0,
+      "acquire_ack_wait_ns": 0,
+      "acquire_ack_wait_max_ns": 0,
+      "full_queue_acquires": 0,
+      "max_unacknowledged": 1,
       "final_drain_ns": 31075,
       "producer_stream_init_ns": 797354303,
       "producer_resource_setup_ns": 10015963,
@@ -43059,6 +43853,15 @@
       "submission_ns": 16112475,
       "completion_ns": 153074911,
       "shutdown_ns": 1052338,
+      "logical_capacity_bytes": 67108864,
+      "slot_stride_bytes": 67108864,
+      "allocation_bytes": 67108864,
+      "event_count": 2,
+      "acquire_ack_waits": 218,
+      "acquire_ack_wait_ns": 11011936,
+      "acquire_ack_wait_max_ns": 428036,
+      "full_queue_acquires": 218,
+      "max_unacknowledged": 1,
       "final_drain_ns": 136149930,
       "producer_stream_init_ns": 812138572,
       "producer_resource_setup_ns": 6386402,
@@ -43094,6 +43897,15 @@
       "submission_ns": 7086406,
       "completion_ns": 158100728,
       "shutdown_ns": 1025536,
+      "logical_capacity_bytes": 67108864,
+      "slot_stride_bytes": 67108864,
+      "allocation_bytes": 134217728,
+      "event_count": 4,
+      "acquire_ack_waits": 216,
+      "acquire_ack_wait_ns": 4077814,
+      "acquire_ack_wait_max_ns": 840698,
+      "full_queue_acquires": 216,
+      "max_unacknowledged": 2,
       "final_drain_ns": 150599936,
       "producer_stream_init_ns": 823398519,
       "producer_resource_setup_ns": 10079223,
