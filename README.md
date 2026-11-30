@@ -33,6 +33,17 @@ Include [gpulink.hpp](include/gpulink.hpp) and link `gpulink`. See the [producer
 
 The default capacity limit is 256 MiB. Each endpoint is single-threaded, and a failed session requires a fresh pair.
 
+## Experimental CUDA IPC events
+
+Select `gpulink::SyncMode::IpcEvents` in `Options::sync_mode` at both endpoints, or run `python3 bench/run_pair.py --events`. The tested WSL2 configuration requires `--events --allow-peer-ptrace` for a trusted pair. The default remains `SyncMode::Host`.
+
+- Use `acquire(stream)` and `receive(stream)` with one explicit, non-default CUDA stream per endpoint. Pass the same handle to `publish()` or `release()` and keep the stream and its CUDA context alive through `close()`. CUDA Graph capture is unsupported.
+- Submit buffer accesses in the bound stream and stop using the views at `publish()` or `release()`. The CUDA pointers are for GPU work. A returned lease permits ordered submission while earlier GPU work may still be running.
+- READY and ACK signal that event records have been submitted. The peer inserts a stream dependency before touching the allocation. `Producer::wait()` still waits for GPU completion. Socket I/O, setup, and final cleanup can block. In event mode the consumer completes its setup on the first `receive(stream)`.
+- On failure, `export_pending()` on either endpoint means the peer may still hold an import. Keep the exporter alive while the peer cleans up, or abandon and reap the pair with an external supervisor deadline. A timeout on the control socket cannot interrupt a CUDA drain.
+
+The experimental path passed local tests, including shared-payload transfer on the tested WSL2 setup with the opt-in. Native Linux combined validation and equivalent IPC performance comparisons remain the release gate. [Protocol and local results](bench/results/cuda-ipc-events.md)
+
 ## Tests and benchmark
 
 ```sh
@@ -45,6 +56,7 @@ ctest --test-dir build-cpu --output-on-failure
 python3 tests/gpu_integration.py
 python3 tests/gpu_integration.py --staged
 python3 bench/benchmark.py --output build/benchmark.json
+python3 bench/event_sync.py --output build/event-sync.json
 ```
 
-The GPU integration suite and benchmark also accept `--allow-peer-ptrace`. The standalone event probe has separate build and run instructions. [Benchmark results](bench/results/README.md), [CUDA IPC event experiment](bench/results/cuda-ipc-events.md)
+The GPU integration suite and IPC benchmark accept `--allow-peer-ptrace`. The same-process event benchmark uses the standalone probe and measures local synchronization overhead. [Benchmark results](bench/results/README.md), [Event tests and reproduction commands](bench/results/cuda-ipc-events.md)
