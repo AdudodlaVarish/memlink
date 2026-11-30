@@ -11,11 +11,14 @@
 
 namespace gpulink {
 
+enum class SyncMode { Host, IpcEvents };
+
 struct Options {
     std::size_t max_capacity_bytes = 256 * 1024 * 1024;
     std::chrono::milliseconds timeout{5000};
     // Producer only. Temporarily permit the trusted consumer to ptrace this process during IPC setup.
     bool allow_peer_ptrace = false;
+    SyncMode sync_mode = SyncMode::Host;
 };
 
 struct Buffer {
@@ -40,9 +43,11 @@ public:
 
     void accept();
     Buffer acquire();
+    // Event-mode writes must follow the dependency inserted in this explicit stream.
+    Buffer acquire(cudaStream_t stream);
     // All writes must precede this point in stream (or through stream dependencies).
     void publish(std::size_t bytes, cudaStream_t stream);
-    void wait(); // Wait for ACK after publish, without borrowing the slot.
+    void wait(); // Wait for the last published message's GPU completion.
     void close();
 
     // On failure, keep the exporting process alive until its importer is stopped and reaped.
@@ -62,9 +67,13 @@ public:
 
     // The view is borrowed, read-only, and valid until release. FIN returns std::nullopt.
     std::optional<Message> receive();
+    // Event mode completes setup on first receive. Keep this explicit stream alive through close.
+    std::optional<Message> receive(cudaStream_t stream);
     // All reads must precede this point in stream (or through stream dependencies).
     void release(cudaStream_t stream);
     void close(); // Call after receive reports FIN.
+    // True while the producer may still import or use this consumer's done event.
+    bool export_pending() const noexcept;
 
 private:
     struct Impl;

@@ -7,8 +7,13 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cerrno>
 #include <cstdint>
+#include <iostream>
 #include <string_view>
+
+#include <sys/socket.h>
+#include <unistd.h>
 
 namespace demo {
 using gpulink::detail::check_cuda;
@@ -26,6 +31,7 @@ struct Args {
     int supervisor_fd = -1;
     bool timings = false;
     bool staged = false;
+    bool events() const { return options.sync_mode == gpulink::SyncMode::IpcEvents; }
 };
 
 template<class Number>
@@ -46,6 +52,10 @@ inline Args parse(int argc, char** argv, bool producer) {
         const std::string_view name(flag);
         if (name == "--staged") {
             args.staged = true;
+            continue;
+        }
+        if (name == "--events") {
+            args.options.sync_mode = gpulink::SyncMode::IpcEvents;
             continue;
         }
         if (producer && name == "--timings") {
@@ -77,7 +87,7 @@ inline Args parse(int argc, char** argv, bool producer) {
             args.count = number<unsigned>(value, flag);
         } else if (producer && name == "--warmup") {
             args.warmup = number<unsigned>(value, flag);
-        } else if (producer && name == "--supervisor-fd") {
+        } else if (name == "--supervisor-fd") {
             args.supervisor_fd = number<int>(value, flag);
         } else if (!producer && name == "--delay-ms") {
             args.delay_ms = number<int>(value, flag);
@@ -91,15 +101,40 @@ inline Args parse(int argc, char** argv, bool producer) {
     if (args.staged && args.options.allow_peer_ptrace) {
         throw std::invalid_argument("--allow-peer-ptrace requires CUDA IPC");
     }
+    if (args.staged && args.events()) {
+        throw std::invalid_argument("--staged and --events are mutually exclusive");
+    }
     if (args.capacity == 0) {
         args.capacity = args.bytes;
     }
-    if (producer && (args.bytes == 0 || args.bytes > args.capacity || args.count == 0 ||
+    if (producer && (args.bytes == 0 || args.bytes > args.capacity || (!args.events() && args.count == 0) ||
                      args.count > 1000000 || args.warmup > 1000000)) {
         throw std::invalid_argument("require 1 <= bytes <= capacity and a count in 1..1000000 "
                                     "with at most 1000000 warm-up messages");
     }
     return args;
+}
+
+inline void hold_export(int fd, const char* peer) {
+    if (fd != -1) {
+        char signal = '!';
+        ssize_t n;
+        do {
+            n = ::send(fd, &signal, 1, MSG_NOSIGNAL);
+        } while (n == -1 && errno == EINTR);
+        if (n == 1) {
+            do {
+                n = ::recv(fd, &signal, 1, 0);
+            } while (n == -1 && errno == EINTR);
+            if (n == 1 && signal == 'R') {
+                return;
+            }
+        }
+    }
+    std::cerr << "export release unconfirmed. Stop and reap the " << peer << " before exiting.\n";
+    for (;;) {
+        ::pause();
+    }
 }
 
 class Stream {

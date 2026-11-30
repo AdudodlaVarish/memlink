@@ -25,7 +25,7 @@ public:
         sender_->open(offer_, false);
     }
 
-    gpulink::Buffer acquire() {
+    gpulink::Buffer acquire(cudaStream_t = nullptr) {
         sender_->acquire();
         return {device_.data, offer_.capacity};
     }
@@ -72,7 +72,7 @@ public:
         }
     }
 
-    std::optional<gpulink::Message> receive() {
+    std::optional<gpulink::Message> receive(cudaStream_t = nullptr) {
         const auto message = receiver_.receive(host_->data);
         if (!message) {
             return std::nullopt;

@@ -42,7 +42,7 @@ def read_log(log):
     return log.read().decode(errors="replace")
 
 
-def run_workers(producer_cmd, consumer_cmd, limit):
+def run_workers(producer_cmd, consumer_cmd, limit, *, bidirectional=False):
     if not math.isfinite(limit) or limit <= 0:
         raise ValueError("worker deadline must be finite and positive")
     producer = consumer = None
@@ -57,34 +57,57 @@ def run_workers(producer_cmd, consumer_cmd, limit):
                 pass_fds=(child.fileno(),), start_new_session=True,
                 stdout=producer_log, stderr=subprocess.STDOUT,
             )
-            child.close()
+            consumer_fds = (child.fileno(),) if bidirectional else ()
+            consumer_supervision = ["--supervisor-fd", str(child.fileno())] if bidirectional else []
             consumer = subprocess.Popen(
-                consumer_cmd, start_new_session=True, stdout=consumer_log, stderr=subprocess.STDOUT,
+                [*consumer_cmd, *consumer_supervision], pass_fds=consumer_fds,
+                start_new_session=True, stdout=consumer_log, stderr=subprocess.STDOUT,
             )
+            child.close()
+            grace = None
             while True:
                 p_status, c_status = producer.poll(), consumer.poll()
                 if p_status is not None and c_status is not None:
                     break
-                if p_status not in (0, None):
+                if not bidirectional and p_status not in (0, None):
                     break
                 try:
                     if parent.recv(1) == b"!":
                         problem = "export closure could not be confirmed"
-                        break
-                except BlockingIOError:
+                        if not bidirectional:
+                            break
+                        if grace is None:
+                            grace = time.monotonic() + 0.3
+                except (BlockingIOError, ConnectionResetError):
                     pass
-                if c_status not in (0, None):
+                if bidirectional and grace is None and any(s not in (0, None) for s in (p_status, c_status)):
+                    grace = time.monotonic() + 0.3
+                if grace is not None:
+                    cutoff = min(cutoff, grace)
+                if not bidirectional and c_status not in (0, None):
                     # Give the exporter a brief chance to report the peer-side error.
                     cutoff = min(cutoff, time.monotonic() + 0.3)
                 remaining = cutoff - time.monotonic()
                 if remaining <= 0:
-                    problem = "workers exceeded the deadline" if c_status in (0, None) else "consumer failed"
+                    if not problem:
+                        if bidirectional and grace is not None:
+                            problem = "worker failed during event IPC"
+                        else:
+                            problem = "workers exceeded the deadline" if c_status in (0, None) else "consumer failed"
                     break
                 time.sleep(min(0.01, remaining))
         finally:
-            # A reaped importer is required before releasing an uncertain exporter.
-            stop(consumer)
-            if producer is not None and producer.poll() is None:
+            if bidirectional:
+                # Neither worker can prove release by exiting first on a failed session.
+                for worker in (producer, consumer):
+                    if worker is not None and worker.poll() is None:
+                        worker.terminate()
+                stop(consumer)
+                stop(producer)
+            else:
+                # A reaped importer is required before releasing an uncertain exporter.
+                stop(consumer)
+            if not bidirectional and producer is not None and producer.poll() is None:
                 try:
                     parent.send(b"R")
                 except (BrokenPipeError, ConnectionResetError, BlockingIOError):
@@ -99,9 +122,11 @@ def run_workers(producer_cmd, consumer_cmd, limit):
 
 def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000,
              limit=30.0, delay_ms=0, device=0, consumer_device=None, timings=False, staged=False,
-             allow_peer_ptrace=False):
+             allow_peer_ptrace=False, events=False):
     if staged and allow_peer_ptrace:
         raise ValueError("--allow-peer-ptrace requires CUDA IPC")
+    if staged and events:
+        raise ValueError("--staged and --events are mutually exclusive")
     build_dir = Path(build_dir).resolve()
     with tempfile.TemporaryDirectory(prefix="gpulink-", dir="/tmp") as path:
         sock = Path(path) / "channel.sock"
@@ -114,13 +139,16 @@ def run_pair(build_dir, *, size, count, warmup=0, capacity=None, timeout_ms=5000
         if staged:
             producer += ["--staged"]
             consumer += ["--staged"]
+        if events:
+            producer += ["--events"]
+            consumer += ["--events"]
         if allow_peer_ptrace:
             producer += ["--allow-peer-ptrace"]
         if capacity is not None:
             producer += ["--capacity", str(capacity)]
         if timings:
             producer += ["--timings"]
-        result = run_workers(producer, consumer, limit)
+        result = run_workers(producer, consumer, limit, bidirectional=events)
         if result.ok and sock.exists():
             result.problem = "worker left its socket pathname after orderly shutdown"
         return result
@@ -155,14 +183,16 @@ def main():
     parser.add_argument("--deadline", type=float, default=30.0)
     transport = parser.add_mutually_exclusive_group()
     transport.add_argument("--staged", action="store_true")
-    transport.add_argument("--allow-peer-ptrace", action="store_true",
-                           help="temporarily allow the trusted CUDA IPC consumer to ptrace the producer")
+    transport.add_argument("--events", action="store_true", help="use experimental CUDA IPC events")
+    parser.add_argument("--allow-peer-ptrace", action="store_true",
+                        help="temporarily allow the trusted CUDA IPC consumer to ptrace the producer")
     args = parser.parse_args()
     interrupt_on_term()
     try:
         result = run_pair(args.build_dir, size=args.bytes, count=args.count,
                           capacity=args.capacity, device=args.device, timeout_ms=args.timeout_ms,
-                          limit=args.deadline, staged=args.staged, allow_peer_ptrace=args.allow_peer_ptrace)
+                          limit=args.deadline, staged=args.staged, allow_peer_ptrace=args.allow_peer_ptrace,
+                          events=args.events)
         show(result)
         return 0 if result.ok else 1
     except (OSError, ValueError) as error:

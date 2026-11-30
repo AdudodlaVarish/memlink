@@ -1,11 +1,7 @@
 #include "staged.cuh"
 
-#include <cerrno>
 #include <iostream>
 #include <vector>
-
-#include <sys/socket.h>
-#include <unistd.h>
 
 namespace {
 using namespace demo;
@@ -26,29 +22,6 @@ __global__ void fill(void* data, std::size_t bytes, std::uint64_t sequence) {
     }
 }
 
-void hold_export(int fd) {
-    if (fd != -1) {
-        char signal = '!';
-        ssize_t n;
-        do {
-            n = ::send(fd, &signal, 1, MSG_NOSIGNAL);
-        } while (n == -1 && errno == EINTR);
-        if (n == 1) {
-            do {
-                n = ::recv(fd, &signal, 1, 0);
-            } while (n == -1 && errno == EINTR);
-            if (n == 1 && signal == 'R') {
-                return;
-            }
-        }
-    }
-    std::cerr << "export still in use or unconfirmed. Stop and reap the consumer before "
-                 "terminating this producer.\n";
-    for (;;) {
-        ::pause();
-    }
-}
-
 std::int64_t nanoseconds(Clock::duration duration) {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
 }
@@ -61,10 +34,10 @@ void send_messages(Channel& channel, const Args& args, cudaStream_t stream, Cloc
     }
     channel.accept();
     const auto setup_cost = nanoseconds(Clock::now() - setup);
-    Clock::time_point measured_start;
-    Clock::time_point completed;
+    auto measured_start = Clock::now();
+    auto completed = measured_start;
     for (unsigned i = 0; i < args.count + args.warmup; ++i) {
-        auto buffer = channel.acquire();
+        auto buffer = channel.acquire(stream);
         const auto start = Clock::now();
         if (i == args.warmup) {
             measured_start = start;
@@ -72,7 +45,9 @@ void send_messages(Channel& channel, const Args& args, cudaStream_t stream, Cloc
         fill<<<blocks(args.bytes), threads, 0, stream>>>(buffer.data, args.bytes, i + 1);
         check_cuda(cudaGetLastError(), "fill kernel launch");
         channel.publish(args.bytes, stream);
-        channel.wait();
+        if (!args.events() || args.timings || i + 1 == args.warmup) {
+            channel.wait();
+        }
         completed = Clock::now();
         if (args.timings && i >= args.warmup) {
             samples.push_back(nanoseconds(completed - start));
@@ -101,15 +76,19 @@ int main(int argc, char** argv) {
             send_messages(producer, args, stream, start);
             return 0;
         }
-        gpulink::Producer producer(args.socket, args.capacity, args.device, args.options);
+        std::optional<gpulink::Producer> producer(std::in_place, args.socket, args.capacity,
+                                                  args.device, args.options);
         try {
-            send_messages(producer, args, stream, start);
+            send_messages(*producer, args, stream, start);
         } catch (const std::exception& error) {
-            if (!producer.export_pending()) {
+            if (!producer->export_pending()) {
                 throw;
             }
             std::cerr << "producer: " << error.what() << '\n';
-            hold_export(args.supervisor_fd);
+            if (args.events()) {
+                producer.reset();
+            }
+            hold_export(args.supervisor_fd, "consumer");
             return 1;
         }
     } catch (const std::exception& error) {

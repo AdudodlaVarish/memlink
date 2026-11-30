@@ -8,6 +8,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 from benchmark import measurements
@@ -30,7 +31,7 @@ def recv_exact(peer, size):
     return data
 
 
-def wrong_uuid(build_dir, device, staged):
+def wrong_uuid(build_dir, device, staged, events=False):
     with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
         path = str(Path(directory) / "channel.sock")
         with socket.socket(socket.AF_UNIX) as server:
@@ -40,16 +41,22 @@ def wrong_uuid(build_dir, device, staged):
             cmd = [str(build_dir / "consumer"), "--socket", path, "--device", str(device)]
             if staged:
                 cmd.append("--staged")
+            if events:
+                cmd.append("--events")
             with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
                 try:
                     peer, _ = server.accept()
                     with peer:
                         peer.settimeout(5)
-                        hello = struct.pack("!Q", 4096) + bytes(16 if staged else 80)
-                        peer.sendall(struct.pack("!BBH", 1, 1, len(hello)) + hello)
+                        hello = struct.pack("!Q", 4096) + bytes(16 if staged else 144 if events else 80)
+                        peer.sendall(struct.pack("!BBH", 2 if events else 1, 1, len(hello)) + hello)
                         version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
-                        if (version, kind) != (1, 6) or size > 256:
-                            raise RuntimeError("expected CLOSED after refusing mismatched UUID")
+                        if events:
+                            if (version, kind, size) != (2, 9, 0):
+                                raise RuntimeError("expected RELEASED after refusing mismatched UUID")
+                            version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
+                        if (version, kind) != ((2, 7) if events else (1, 6)) or size > 256:
+                            raise RuntimeError("missing diagnostic after refusing mismatched UUID")
                         message = recv_exact(peer, size)
                         if b"device UUID differs" not in message:
                             raise RuntimeError(f"unexpected failure reply {message!r}")
@@ -62,32 +69,91 @@ def wrong_uuid(build_dir, device, staged):
                         worker.wait(timeout=5)
 
 
+def rejected_done_handle(build_dir, device):
+    with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
+        path = Path(directory) / "channel.sock"
+        cmd = [str(build_dir / "producer"), "--socket", str(path), "--device", str(device), "--events"]
+        with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
+            try:
+                deadline = time.monotonic() + 5
+                while not path.is_socket():
+                    if worker.poll() is not None or time.monotonic() >= deadline:
+                        raise RuntimeError("producer did not start for the invalid done handle test")
+                    time.sleep(0.01)
+                with socket.socket(socket.AF_UNIX) as peer:
+                    peer.settimeout(5)
+                    peer.connect(str(path))
+                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (2, 1, 152):
+                        raise RuntimeError("invalid event HELLO")
+                    recv_exact(peer, 152)
+                    peer.sendall(struct.pack("!BBH", 2, 2, 64) + bytes(64))
+                    if struct.unpack("!BBH", recv_exact(peer, 4)) != (2, 9, 0):
+                        raise RuntimeError("producer did not certify that no done import remains")
+                    version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
+                    if (version, kind) != (2, 7) or b"cudaIpcOpenEventHandle" not in recv_exact(peer, size):
+                        raise RuntimeError("producer did not report the event import failure")
+                    peer.sendall(struct.pack("!BBH", 2, 9, 0))
+                log, _ = worker.communicate(timeout=5)
+                if worker.returncode != 1 or b"cudaIpcOpenEventHandle" not in log:
+                    raise RuntimeError(f"producer failed to exit after bad done handle: {log!r}")
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
+                    worker.wait(timeout=5)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
     parser.add_argument("--device", type=int, default=0)
     transport = parser.add_mutually_exclusive_group()
     transport.add_argument("--staged", action="store_true")
-    transport.add_argument("--allow-peer-ptrace", action="store_true")
+    transport.add_argument("--events", action="store_true")
+    parser.add_argument("--allow-peer-ptrace", action="store_true")
+    parser.add_argument("--expect-memory-import-failure", action="store_true")
     parser.add_argument("--failure-only", action="store_true")
     args = parser.parse_args()
+    if args.staged and args.allow_peer_ptrace:
+        parser.error("--allow-peer-ptrace requires CUDA IPC")
+    if args.expect_memory_import_failure and (not args.events or args.allow_peer_ptrace):
+        parser.error("expected memory import failure requires --events without --allow-peer-ptrace")
     interrupt_on_term()
     build_dir = args.build_dir.resolve()
 
     def run(**options):
         return run_pair(build_dir, device=args.device, staged=args.staged,
-                        allow_peer_ptrace=args.allow_peer_ptrace, **options)
+                        allow_peer_ptrace=args.allow_peer_ptrace, events=args.events, **options)
+
+    if args.expect_memory_import_failure:
+        result = run(size=1, count=1, limit=10)
+        for role in ("producer", "consumer"):
+            expect_failure(result, role, "cudaIpcOpenMemHandle: cudaErrorInvalidResourceHandle")
+        if result.problem or (result.producer_status, result.consumer_status) != (1, 1):
+            raise RuntimeError(f"unexpected termination after memory import rejection: {result}")
+        print("PASS rejected memory import with both workers reaped")
+        return 0
 
     expect_failure(run(size=17, capacity=16, count=1), "producer", "bytes <= capacity")
     expect_failure(run(size=1, capacity=0, count=1), "producer", "--capacity must be positive")
     expect_failure(run(size=1, capacity=(256 << 20) + 1, count=1), "producer", "logical capacity")
     expect_failure(run(size=1, count=1, consumer_device=2**31 - 1),
                    "consumer", "cudaErrorInvalidDevice")
-    wrong_uuid(build_dir, args.device, args.staged)
+    wrong_uuid(build_dir, args.device, args.staged, args.events)
     print("PASS invalid payload, capacity, CUDA device and physical device identity")
+    if args.events:
+        rejected_done_handle(build_dir, args.device)
+        print("PASS rejected done handle after exposure and confirmed cleanup")
 
     if args.failure_only:
         return 0
+
+    if args.events:
+        for size, count in ((1, 0), (1, 1), (4099, 10000), (64 << 10, 32), (1 << 20, 16)):
+            result = run(size=size, count=count, limit=30)
+            if not result.ok or f"verified {count} messages" not in result.consumer_log.splitlines():
+                show(result)
+                raise RuntimeError(f"event IPC failed for {count} messages of {size} bytes")
+            print(f"PASS streaming event IPC with {count} messages of {size} bytes")
 
     for size, capacity, count, delay in ((1, 4096, 2, 0), (4099, 4099, 100, 0),
                                          (4099, 4099, 4, 80), (256 << 20, 256 << 20, 2, 0),
