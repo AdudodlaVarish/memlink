@@ -134,6 +134,10 @@ def summarize(runs, parameters):
                     if passed:
                         for field in TIMING_FIELDS:
                             summary[field] = median(r[field] for r in passed)
+                        for field in PIPELINE_FIELDS:
+                            values = [r[field] for r in passed if field in r]
+                            if values:
+                                summary[field] = median(values)
                         summary["final_drain_ns"] = median(r["completion_ns"] - r["submission_ns"]
                                                             for r in passed)
                         for field in EXTRA_FIELDS:
@@ -223,7 +227,8 @@ def main():
                     if timed:
                         logs["producer_log"] = "\n".join(line for line in result.producer_log.splitlines()
                                                          if not line.startswith("sample_ns "))
-                    runs.append({"bytes": size, "mode": mode, "queue_depth": depth,
+                    runs.append({"run_order": len(runs) + 1, "bytes": size, "capacity_bytes": size,
+                                 "mode": mode, "queue_depth": depth,
                                  "repeat": repeat + 1, "benchmark": policy,
                                  "allow_peer_ptrace": ptrace, "verified": False, **logs, **timed})
                     if not timed:
