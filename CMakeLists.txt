@@ -37,6 +37,12 @@ if(GPULINK_WITH_CUDA)
         add_executable(cuda_event_probe tests/cuda_event_probe.cu)
         target_include_directories(cuda_event_probe PRIVATE src)
         target_link_libraries(cuda_event_probe PRIVATE gpulink)
+
+        add_executable(api_validation_tests tests/api_validation.cpp)
+        target_link_libraries(api_validation_tests PRIVATE gpulink)
+        target_compile_options(api_validation_tests PRIVATE -Wall -Wextra -Wpedantic)
+        add_test(NAME api_validation COMMAND api_validation_tests)
+        set_tests_properties(api_validation PROPERTIES TIMEOUT 10)
     endif()
 endif()
 

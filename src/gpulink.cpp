@@ -17,6 +17,22 @@ namespace {
 
 static_assert(sizeof(cudaIpcMemHandle_t) == Handle{}.size());
 
+void validate_options(const Options& options) {
+    check_timeout(options.timeout);
+    if (options.queue_depth != 1 && options.queue_depth != 2) {
+        throw std::invalid_argument("queue_depth must be 1 or 2");
+    }
+    if (options.queue_depth == 2 && options.sync_mode != SyncMode::IpcEvents) {
+        throw std::invalid_argument("queue_depth 2 requires IpcEvents");
+    }
+    if (options.sync_mode != SyncMode::Host && options.sync_mode != SyncMode::IpcEvents) {
+        throw std::invalid_argument("unsupported synchronization mode");
+    }
+    if (options.max_capacity_bytes == 0 || options.max_allocation_bytes == 0) {
+        throw std::invalid_argument("capacity and allocation limits must be positive");
+    }
+}
+
 } // namespace
 
 struct Producer::Impl {
@@ -142,18 +158,13 @@ struct Producer::Impl {
 
 Producer::Producer(const std::string& socket_path, std::size_t capacity_bytes, int device_id,
                    Options options)
-    : impl_(std::make_unique<Impl>(device_id, capacity_bytes, options)) {
-    check_timeout(options.timeout);
-    if (options.queue_depth != 1 && options.queue_depth != 2) {
-        throw std::invalid_argument("queue_depth must be 1 or 2");
-    }
-    if (options.queue_depth == 2 && options.sync_mode != SyncMode::IpcEvents) {
-        throw std::invalid_argument("queue_depth 2 requires IpcEvents");
-    }
+    : impl_(nullptr) {
+    validate_options(options);
     const auto stride = aligned_slot_stride(capacity_bytes);
     const auto bytes = ipc_allocation_size(capacity_bytes, options.queue_depth);
     check_event_layout(capacity_bytes, stride, options.queue_depth,
                        options.max_capacity_bytes, options.max_allocation_bytes);
+    impl_ = std::make_unique<Impl>(device_id, capacity_bytes, options);
     impl_->allocation_bytes = bytes;
     impl_->offer.stride = stride;
     impl_->offer.depth = static_cast<std::uint8_t>(options.queue_depth);
@@ -423,7 +434,9 @@ struct Consumer::Impl {
 };
 
 Consumer::Consumer(const std::string& socket_path, int device_id, Options options)
-    : impl_(std::make_unique<Impl>(socket_path, device_id, options)) {
+    : impl_(nullptr) {
+    validate_options(options);
+    impl_ = std::make_unique<Impl>(socket_path, device_id, options);
     if (!impl_->event_mode()) {
         impl_->run([&] { impl_->open(); });
     }
