@@ -85,4 +85,4 @@ See the [public API reference](docs/api.md) and [design notes](docs/building-zer
 
 MemLink targets trusted same-user processes on one host and one GPU. WSL2 combined IPC tests passed with the opt-in workaround; native Linux correctness and performance remain unvalidated. See the [full results and limitations](bench/results/pipeline.md).
 
-No license file is present; licensing remains for the repository owner to choose.
+MemLink is released under the [MIT License](LICENSE).
