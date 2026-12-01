@@ -1,54 +1,89 @@
 # MemLink
 
-A bounded CUDA channel for two trusted processes on one host and GPU. Unix sockets carry control messages; IPC modes share GPU memory. Host-staged mode is the comparison baseline.
+MemLink is an experimental C++/CUDA library for zero-copy GPU communication between two trusted processes on the same host and physical GPU. It combines CUDA IPC memory sharing, asynchronous event synchronization, bounded buffering, and reproducible comparisons.
 
-~~~mermaid
+## Architecture
+
+```mermaid
 flowchart LR
-  P[Producer] -->|fill + ready event| G[Shared GPU slots]
-  G -->|ready wait + verify| C[Consumer]
-  P <-->|setup, READY, ACK, shutdown| S[Unix socket]
-  C <-->|setup, READY, ACK, shutdown| S
-~~~
+  subgraph P["Producer process · CUDA context"]
+    W[Write kernel] --> PR[Record owned ready[s]]
+    PD[Wait on imported done[s]]
+  end
+  subgraph G["One exported GPU allocation"]
+    A[Slot 0] --- B[Slot 1 · optional]
+  end
+  subgraph C["Consumer process · CUDA context"]
+    CR[Wait on imported ready[s]] --> R[Read/verify kernel]
+    R -->|record done[s]| CD[Own done events]
+  end
+  W -->|fill slot s| A
+  W -->|fill slot s| B
+  A -->|read slot s| R
+  B -->|read slot s| R
+  PR -. event IPC dependency .-> CR
+  CD -. event IPC dependency .-> PD
+  PD -->|slot reuse is ordered| W
+  P <-->|handles, READY/ACK, shutdown| S[Unix domain socket]
+  C <-->|handles, READY/ACK, shutdown| S
+```
 
-## Build and run
+Sockets carry control messages; CUDA IPC memory carries GPU payloads. The two-slot mode uses one ready/done event pair per slot. It allows more independent scheduling, but does not guarantee overlapping kernels. ACKs return logical buffer credits; they do not mean GPU work is complete.
+
+Implemented modes are host-staged, synchronous CUDA IPC, and event-based CUDA IPC at depth one or two. CPU shared-memory control queues are not implemented.
+
+## Results
+
+Streaming throughput on an RTX 4060 Laptop GPU under WSL2, in logical GiB/s (payload bytes divided by completed run time):
+
+| Payload | Staged | Host IPC | Event IPC d1 | Event IPC d2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 MiB | 1.232 | 4.191 | 6.332 | 11.510 |
+| 16 MiB | 2.678 | 62.891 | 80.014 | 89.566 |
+| 64 MiB | 2.784 | 66.932 | 81.659 | 79.064 |
+
+Depth two was about 33.4× staged at 16 MiB and 82% above Event depth one at 1 MiB; at 64 MiB it was about 3% below Event depth one. These are workload- and machine-specific results, not PCIe or DRAM bandwidth.
+
+![Streaming logical throughput by mode and depth](bench/results/pipeline-throughput.svg)
+
+The [benchmark report](bench/results/pipeline.md) includes the 370 verified sessions, repeat spread, latency, startup, CPU accounting, backpressure, and profiler summary. Raw measurements remain in [JSON](bench/results/rtx4060-wsl2-pipeline.json) and [the size sweep](bench/results/rtx4060-wsl2-pipeline-size-sweep.json).
+
+## Quick start
+
+Requirements: 64-bit Linux, CMake 3.18+, a C++17 compiler, CUDA toolkit/runtime, and an NVIDIA GPU. Python 3 is used by tests and benchmark tools. The measurements below used Ubuntu 26.04.1 under WSL2, CUDA 13.4.92, driver 616.92, GCC 15.2.0, and an RTX 4060 Laptop GPU. Set `CMAKE_CUDA_ARCHITECTURES` for the target GPU: `89` is used for this RTX 4060; other GPUs need their matching architecture.
 
 ~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=89
-cmake --build build -j
-python3 bench/run_pair.py --allow-peer-ptrace
+cmake --build build --parallel
+python3 bench/run_pair.py --events --queue-depth 2 --bytes 4096 --count 3 --allow-peer-ptrace
 ~~~
 
-Use `--staged` for host staging and `--events` for Event IPC. Event IPC defaults to one slot; opt into two slots with `--events --queue-depth 2`.
+**WSL2 permission note:** `--allow-peer-ptrace` is an opt-in workaround for the tested WSL2 memory-import restriction. During setup it temporarily grants process-wide ptrace permission to the verified trusted consumer and its descendants, subject to other OS checks. Use only with a trusted same-user process. It does not disable Yama globally. Native Linux users should omit this option unless their setup specifically needs the workaround.
 
-## API and limits
+For host-staged or synchronous IPC runs, use `--staged` or omit `--events`. For a complete compiling example, see [producer](examples/producer.cu) and [consumer](examples/consumer.cu).
 
-The default is synchronous Host mode. Event mode requires `acquire(stream)` and `receive(stream)` on one fixed, explicit non-default stream per endpoint. Depth two is Event IPC only and allocates two aligned slots with two ready/done event pairs. It allows GPU work on different slots to be scheduled independently; it does not guarantee kernel overlap. ACKs release logical credits, not GPU completion. Views expire at publish/release. Socket I/O, backpressure, `wait()`, setup, and close() may block.
+## Tests and benchmark
 
-The channel supports one producer, one consumer, one allocation (one or two slots), and one physical GPU. Processes must be trusted and same-user. On this WSL2 setup, `--allow-peer-ptrace` is required for IPC. It is off by default and temporarily grants the named consumer process and descendants process-wide ptrace access to producer memory. Use only with a trusted peer. No system-wide policy changes are made.
-
-Depth-one and depth-two Event IPC passed combined payload tests on this WSL2 RTX 4060 using the opt-in workaround. Native Linux correctness and performance remain release gates. See the [technical notes](docs/building-zero-copy-gpu-communication.md) and [pipeline results](bench/results/pipeline.md).
-
-## Validation and benchmark
+CPU CI runs the CUDA-free protocol and supervisor tests; GPU integration remains a local check:
 
 ~~~sh
-cmake -S . -B build-cpu -DGPULINK_WITH_CUDA=OFF
-cmake --build build-cpu -j
+cmake -S . -B build-cpu -DGPULINK_WITH_CUDA=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-cpu --parallel
 ctest --test-dir build-cpu --output-on-failure
-ctest --test-dir build --output-on-failure
+~~~
+
+Local GPU integration configurations:
+
+On this WSL2 setup, the IPC runs use the opt-in ptrace exception described above. Omit that flag on native Linux unless the environment specifically needs it.
+
+~~~sh
 python3 tests/gpu_integration.py --staged
 python3 tests/gpu_integration.py --allow-peer-ptrace
 python3 tests/gpu_integration.py --events --allow-peer-ptrace
 python3 tests/gpu_integration.py --events --queue-depth 2 --allow-peer-ptrace
-python3 bench/benchmark.py --queue-depths 1 2 --allow-peer-ptrace --output build/pipeline.json
 ~~~
 
-The benchmark compares staged, Host IPC, Event IPC depth one, and Event IPC depth two with the same fill and cumulative verification work. Defaults are 20 warm-up, 200 measured messages, five repeats, and both completion-latency and streaming runs. See the [historical depth-one results](bench/results/end-to-end.md) and [pipeline results](bench/results/pipeline.md).
-
-In the local streaming matrix, Event depth two reached 11.51 GiB/s at 1 MiB and 89.57 GiB/s at 16 MiB, versus 6.33 and 80.01 for depth one. At 64 MiB it measured 79.06 versus 81.66 GiB/s.
-
-![Measured logical throughput by mode and depth](bench/results/pipeline-throughput.svg)
-
-Quick demo: run a small verified comparison and save the raw output.
+Small four-configuration benchmark smoke run. On the tested WSL2 setup this opts into the trusted-peer ptrace exception described above:
 
 ~~~sh
 python3 bench/benchmark.py --modes staged host events --queue-depths 1 2 \
@@ -56,4 +91,10 @@ python3 bench/benchmark.py --modes staged host events --queue-depths 1 2 \
   --allow-peer-ptrace --output build/demo.json
 ~~~
 
-The control plane is still Unix sockets; shared-memory queues are not implemented. Native Linux validation is deferred.
+## API and limits
+
+See the [public API reference](docs/api.md) and [design notes](docs/building-zero-copy-gpu-communication.md). The API is single-threaded per endpoint. Event IPC requires one fixed explicit non-default CUDA stream per endpoint; borrowed views expire at `publish()` or `release()`. Socket I/O, setup, backpressure, explicit waits, and close may block. The library does not recover an interrupted session.
+
+MemLink targets trusted same-user processes on one host and one GPU. WSL2 combined IPC tests passed with the opt-in workaround; native Linux correctness and performance remain unvalidated. See the [full results and limitations](bench/results/pipeline.md).
+
+No license file is present; licensing remains for the repository owner to choose.
