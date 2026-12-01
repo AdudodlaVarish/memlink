@@ -1,0 +1,32 @@
+name: CPU CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python for the supervisor test
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Configure CPU-only build
+        run: cmake -S . -B build-cpu -DGPULINK_WITH_CUDA=OFF -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build-cpu --parallel
+
+      - name: Test
+        run: ctest --test-dir build-cpu --output-on-failure
