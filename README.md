@@ -2,6 +2,14 @@
 
 A bounded CUDA channel for two trusted processes on one host and GPU. Unix sockets carry control messages; IPC modes share GPU memory. Host-staged mode is the comparison baseline.
 
+~~~mermaid
+flowchart LR
+  P[Producer] -->|fill + ready event| G[Shared GPU slots]
+  G -->|ready wait + verify| C[Consumer]
+  P <-->|setup, READY, ACK, shutdown| S[Unix socket]
+  C <-->|setup, READY, ACK, shutdown| S
+~~~
+
 ## Build and run
 
 ~~~sh
@@ -36,4 +44,16 @@ python3 bench/benchmark.py --queue-depths 1 2 --allow-peer-ptrace --output build
 
 The benchmark compares staged, Host IPC, Event IPC depth one, and Event IPC depth two with the same fill and cumulative verification work. Defaults are 20 warm-up, 200 measured messages, five repeats, and both completion-latency and streaming runs. See the [historical depth-one results](bench/results/end-to-end.md) and [pipeline results](bench/results/pipeline.md).
 
-In the local streaming matrix, Event depth two reached 11.51 GiB/s at 1 MiB and 89.57 GiB/s at 16 MiB, versus 6.33 and 80.01 for depth one. At 64 MiB it measured 79.06 versus 81.66 GiB/s. 
+In the local streaming matrix, Event depth two reached 11.51 GiB/s at 1 MiB and 89.57 GiB/s at 16 MiB, versus 6.33 and 80.01 for depth one. At 64 MiB it measured 79.06 versus 81.66 GiB/s.
+
+![Measured logical throughput by mode and depth](bench/results/pipeline-throughput.svg)
+
+Quick demo: run a small verified comparison and save the raw output.
+
+~~~sh
+python3 bench/benchmark.py --modes staged host events --queue-depths 1 2 \
+  --sizes 4096 1048576 --count 20 --warmup 3 --repeats 1 \
+  --allow-peer-ptrace --output build/demo.json
+~~~
+
+The control plane is still Unix sockets; shared-memory queues are not implemented. Native Linux validation is deferred.
