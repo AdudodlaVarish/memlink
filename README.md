@@ -18,7 +18,7 @@ flowchart LR
 
 Sockets carry control messages; CUDA IPC memory carries GPU payloads. The two-slot mode uses one ready/done event pair per slot. It allows more independent scheduling, but does not guarantee overlapping kernels. ACKs return logical buffer credits; they do not mean GPU work is complete.
 
-Implemented modes are host-staged, synchronous CUDA IPC, and event-based CUDA IPC at depth one or two. CPU shared-memory control queues are not implemented.
+Implemented modes are host-staged, synchronous CUDA IPC, and event-based CUDA IPC at depth one or two. 
 
 ## Results
 
