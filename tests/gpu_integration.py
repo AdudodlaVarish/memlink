@@ -2,6 +2,7 @@
 """Exercise the real CUDA workers. IPC import failure fails the IPC run."""
 
 import argparse
+import ctypes
 from pathlib import Path
 import socket
 import struct
@@ -113,6 +114,132 @@ def rejected_done_handle(build_dir, device, queue_depth=1):
                     worker.wait(timeout=5)
 
 
+def rejected_second_done_handle(build_dir, device):
+    """Import a real first done event, then reject the second and certify cleanup."""
+    cudart = ctypes.CDLL("libcudart.so")
+    cudart.cudaSetDevice.argtypes = [ctypes.c_int]
+    cudart.cudaEventCreateWithFlags.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_uint]
+    cudart.cudaIpcGetEventHandle.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    cudart.cudaEventDestroy.argtypes = [ctypes.c_void_p]
+    event = ctypes.c_void_p()
+    status = cudart.cudaSetDevice(device)
+    if status == 0:
+        status = cudart.cudaEventCreateWithFlags(ctypes.byref(event), 6)  # IPC | no timing
+    if status != 0:
+        raise RuntimeError(f"CUDA event fixture setup failed: CUDA status {status}")
+    try:
+        handle = ctypes.create_string_buffer(64)
+        if cudart.cudaIpcGetEventHandle(handle, event) != 0:
+            raise RuntimeError("cudaIpcGetEventHandle failed in partial-import fixture")
+        with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
+            path = Path(directory) / "channel.sock"
+            cmd = [str(build_dir / "producer"), "--socket", str(path), "--device", str(device),
+                   "--events", "--queue-depth", "2"]
+            with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
+                try:
+                    deadline = time.monotonic() + 5
+                    while not path.is_socket():
+                        if worker.poll() is not None or time.monotonic() >= deadline:
+                            raise RuntimeError("producer did not start for partial event import")
+                        time.sleep(0.01)
+                    with socket.socket(socket.AF_UNIX) as peer:
+                        peer.settimeout(5)
+                        peer.connect(str(path))
+                        if struct.unpack("!BBH", recv_exact(peer, 4)) != (3, 1, 225):
+                            raise RuntimeError("invalid depth-two HELLO")
+                        recv_exact(peer, 225)
+                        peer.sendall(struct.pack("!BBH", 3, 2, 128) + handle.raw + bytes(64))
+                        if struct.unpack("!BBH", recv_exact(peer, 4)) != (3, 9, 0):
+                            raise RuntimeError("first valid event import was not safely released")
+                        version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
+                        diagnostic = recv_exact(peer, size)
+                        if (version, kind) != (3, 7) or b"cudaIpcOpenEventHandle" not in diagnostic:
+                            raise RuntimeError(f"unexpected second import failure: {diagnostic!r}")
+                        peer.sendall(struct.pack("!BBH", 3, 9, 0))
+                    log, _ = worker.communicate(timeout=5)
+                    if worker.returncode != 1 or b"cudaIpcOpenEventHandle" not in log:
+                        raise RuntimeError(f"producer did not exit after partial import: {log!r}")
+                finally:
+                    if worker.poll() is None:
+                        worker.kill()
+                        worker.wait(timeout=5)
+    finally:
+        cudart.cudaEventDestroy(event)
+
+
+def rejected_ready_handle(build_dir, device, bad_slot):
+    """Import a real mapping and, for slot one, ready zero before failing."""
+    cudart = ctypes.CDLL("libcudart.so")
+    cudart.cudaSetDevice.argtypes = [ctypes.c_int]
+    cudart.cudaMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t]
+    cudart.cudaFree.argtypes = [ctypes.c_void_p]
+    cudart.cudaEventCreateWithFlags.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_uint]
+    cudart.cudaEventDestroy.argtypes = [ctypes.c_void_p]
+    cudart.cudaIpcGetEventHandle.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    cudart.cudaIpcGetMemHandle.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    if cudart.cudaSetDevice(device) != 0:
+        raise RuntimeError("cudaSetDevice failed in partial ready-import fixture")
+    allocation = ctypes.c_void_p()
+    event = ctypes.c_void_p()
+    if cudart.cudaMalloc(ctypes.byref(allocation), 2 << 20) != 0:
+        raise RuntimeError("cudaMalloc failed in partial ready-import fixture")
+    authorized_pid = None
+    libc = ctypes.CDLL(None, use_errno=True)
+    try:
+        if cudart.cudaEventCreateWithFlags(ctypes.byref(event), 6) != 0:
+            raise RuntimeError("cudaEventCreateWithFlags failed in partial ready-import fixture")
+        memory_handle = ctypes.create_string_buffer(64)
+        ready_handle = ctypes.create_string_buffer(64)
+        if (cudart.cudaIpcGetMemHandle(memory_handle, allocation) != 0 or
+                cudart.cudaIpcGetEventHandle(ready_handle, event) != 0):
+            raise RuntimeError("CUDA IPC handle export failed in partial ready-import fixture")
+        uuid_text = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader", "-i", str(device)],
+            text=True, timeout=5).strip().removeprefix("GPU-")
+        uuid = bytes.fromhex(uuid_text.replace("-", ""))
+        with tempfile.TemporaryDirectory(prefix="gpulink-test-", dir="/tmp") as directory:
+            path = str(Path(directory) / "channel.sock")
+            with socket.socket(socket.AF_UNIX) as server:
+                server.bind(path)
+                server.listen(1)
+                server.settimeout(5)
+                cmd = [str(build_dir / "consumer"), "--socket", path,
+                       "--device", str(device), "--events", "--queue-depth", "2"]
+                with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as worker:
+                    try:
+                        peer, _ = server.accept()
+                        with peer:
+                            peer.settimeout(5)
+                            authorized_pid = struct.unpack("3i", peer.getsockopt(
+                                socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))[0]
+                            if libc.prctl(0x59616d61, authorized_pid, 0, 0, 0) != 0:
+                                raise OSError(ctypes.get_errno(), "PR_SET_PTRACER failed in fixture")
+                            ready_handles = [bytes(64), bytes(64)]
+                            ready_handles[1 - bad_slot] = ready_handle.raw
+                            hello = (struct.pack("!QQB", 4096, 4096, 2) + uuid +
+                                     memory_handle.raw + b"".join(ready_handles))
+                            peer.sendall(struct.pack("!BBH", 3, 1, len(hello)) + hello)
+                            if struct.unpack("!BBH", recv_exact(peer, 4)) != (3, 9, 0):
+                                raise RuntimeError("consumer did not certify partial-import cleanup")
+                            version, kind, size = struct.unpack("!BBH", recv_exact(peer, 4))
+                            diagnostic = recv_exact(peer, size)
+                            if (version, kind) != (3, 7) or b"cudaIpcOpenEventHandle" not in diagnostic:
+                                raise RuntimeError(f"unexpected ready import failure: {diagnostic!r}")
+                        log, _ = worker.communicate(timeout=5)
+                        if worker.returncode == 0 or b"cudaIpcOpenEventHandle" not in log:
+                            raise RuntimeError(f"consumer did not report partial import failure: {log!r}")
+                    finally:
+                        if worker.poll() is None:
+                            worker.kill()
+                            worker.wait(timeout=5)
+    finally:
+        if authorized_pid is not None and libc.prctl(0x59616d61, 0, 0, 0, 0) != 0:
+            raise OSError(ctypes.get_errno(), "PR_SET_PTRACER revoke failed in fixture")
+        if event.value:
+            cudart.cudaEventDestroy(event)
+        cudart.cudaFree(allocation)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-dir", type=Path, default=Path("build"))
@@ -159,7 +286,10 @@ def main():
         rejected_done_handle(build_dir, args.device)
         if args.queue_depth == 2:
             rejected_done_handle(build_dir, args.device, 2)
-        print("PASS rejected done handle after exposure and confirmed cleanup")
+            rejected_second_done_handle(build_dir, args.device)
+            rejected_ready_handle(build_dir, args.device, 0)
+            rejected_ready_handle(build_dir, args.device, 1)
+        print("PASS first/second event import failures and partial-resource cleanup")
 
     if args.failure_only:
         return 0

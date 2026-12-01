@@ -44,6 +44,9 @@ int main() {
             both_reject(options, "queue_depth");
         }
         gpulink::Options options;
+        options.sync_mode = static_cast<gpulink::SyncMode>(99);
+        both_reject(options, "unsupported synchronization mode");
+        options = {};
         options.queue_depth = 2;
         both_reject(options, "requires IpcEvents");
         options.sync_mode = gpulink::SyncMode::IpcEvents;
@@ -53,6 +56,24 @@ int main() {
         options.max_allocation_bytes = 1;
         invalid([&] { gpulink::Producer producer("/tmp/unused", 4096, 0, options); },
                 "allocation exceeds configured limit");
+        options.max_allocation_bytes = 256 * 1024 * 1024;
+        invalid([&] {
+            gpulink::Producer producer("/tmp/unused", 128 * 1024 * 1024 + 1, 0, options);
+        }, "allocation exceeds configured limit");
+        invalid([&] {
+            gpulink::Producer producer("/tmp/unused", 256 * 1024 * 1024, 0, options);
+        }, "allocation exceeds configured limit");
+        options.queue_depth = 1;
+        options.timeout = std::chrono::milliseconds(std::numeric_limits<int>::max()) +
+                          std::chrono::milliseconds(1);
+        both_reject(options, "control timeout");
+        options.timeout = std::chrono::milliseconds(5000);
+        options.max_capacity_bytes = 0;
+        both_reject(options, "limits must be positive");
+        options.max_capacity_bytes = 4096;
+        options.max_allocation_bytes = 256 * 1024 * 1024;
+        invalid([&] { gpulink::Producer producer("/tmp/unused", 4097, 0, options); },
+                "logical capacity");
         options.max_allocation_bytes = 0;
         both_reject(options, "limits must be positive");
 
@@ -64,6 +85,9 @@ int main() {
         options.sync_mode = gpulink::SyncMode::IpcEvents;
         accepted_until_connect(options);
         options.queue_depth = 2;
+        accepted_until_connect(options);
+        options.max_capacity_bytes = 256 * 1024 * 1024;
+        options.max_allocation_bytes = 512 * 1024 * 1024;
         accepted_until_connect(options);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
