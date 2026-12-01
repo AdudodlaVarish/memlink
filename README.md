@@ -7,15 +7,15 @@ MemLink is an experimental C++/CUDA library for zero-copy GPU communication betw
 ```mermaid
 flowchart LR
   subgraph P["Producer process · CUDA context"]
-    W[Write kernel] --> PR[Record owned ready[s]]
-    PD[Wait on imported done[s]]
+    W[Write kernel] --> PR[Record owned ready event for slot]
+    PD[Wait on imported done event before reuse]
   end
   subgraph G["One exported GPU allocation"]
     A[Slot 0] --- B[Slot 1 · optional]
   end
   subgraph C["Consumer process · CUDA context"]
-    CR[Wait on imported ready[s]] --> R[Read/verify kernel]
-    R -->|record done[s]| CD[Own done events]
+    CR[Wait on imported ready event] --> R[Read and verify kernel]
+    R -->|record after reads| CD[Own done events]
   end
   W -->|fill slot s| A
   W -->|fill slot s| B
