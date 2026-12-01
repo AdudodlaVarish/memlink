@@ -6,26 +6,14 @@ MemLink is an experimental C++/CUDA library for zero-copy GPU communication betw
 
 ```mermaid
 flowchart LR
-  subgraph P["Producer process · CUDA context"]
-    W[Write kernel] --> PR[Record owned ready event for slot]
-    PD[Wait on imported done event before reuse]
-  end
-  subgraph G["One exported GPU allocation"]
-    A[Slot 0] --- B[Slot 1 · optional]
-  end
-  subgraph C["Consumer process · CUDA context"]
-    CR[Wait on imported ready event] --> R[Read and verify kernel]
-    R -->|record after reads| CD[Own done events]
-  end
-  W -->|fill slot s| A
-  W -->|fill slot s| B
-  A -->|read slot s| R
-  B -->|read slot s| R
-  PR -. event IPC dependency .-> CR
-  CD -. event IPC dependency .-> PD
-  PD -->|slot reuse is ordered| W
-  P <-->|handles, READY/ACK, shutdown| S[Unix domain socket]
-  C <-->|handles, READY/ACK, shutdown| S
+  P["Producer process<br/>CUDA context<br/>write + ready event<br/>wait on done event"]
+  G["Shared CUDA allocation<br/>slot 0 · slot 1 optional"]
+  C["Consumer process<br/>CUDA context<br/>wait on ready event<br/>read + done event"]
+  P -->|GPU writes| G
+  G -->|GPU reads| C
+  P -.->|ready event dependency| C
+  C -.->|done event dependency| P
+  P <-->|Unix socket: setup · READY/ACK · shutdown| C
 ```
 
 Sockets carry control messages; CUDA IPC memory carries GPU payloads. The two-slot mode uses one ready/done event pair per slot. It allows more independent scheduling, but does not guarantee overlapping kernels. ACKs return logical buffer credits; they do not mean GPU work is complete.
