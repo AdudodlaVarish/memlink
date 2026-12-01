@@ -36,4 +36,4 @@ python3 bench/benchmark.py --queue-depths 1 2 --allow-peer-ptrace --output build
 
 The benchmark compares staged, Host IPC, Event IPC depth one, and Event IPC depth two with the same fill and cumulative verification work. Defaults are 20 warm-up, 200 measured messages, five repeats, and both completion-latency and streaming runs. See the [historical depth-one results](bench/results/end-to-end.md) and [pipeline results](bench/results/pipeline.md).
 
-In the local streaming matrix, Event depth two reached 11.51 GiB/s at 1 MiB and 89.57 GiB/s at 16 MiB, versus 6.33 and 80.01 for depth one. At 64 MiB it measured 79.06 versus 81.66 GiB/s. These are workload-specific results, not a universal speedup.
+In the local streaming matrix, Event depth two reached 11.51 GiB/s at 1 MiB and 89.57 GiB/s at 16 MiB, versus 6.33 and 80.01 for depth one. At 64 MiB it measured 79.06 versus 81.66 GiB/s. 

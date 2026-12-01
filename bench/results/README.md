@@ -7,4 +7,3 @@
 - [Event IPC tests and earlier same-process results](cuda-ipc-events.md)
 - [Historical staged and IPC probe data](rtx4060-wsl2.json), [ptrace smoke data](rtx4060-wsl2-ptrace-smoke.json)
 
-Results are specific to the RTX 4060 Laptop GPU under WSL2. Native Linux validation remains open.
