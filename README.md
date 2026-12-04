@@ -38,6 +38,8 @@ The [benchmark report](bench/results/pipeline.md) includes the 370 verified sess
 
 ## Quick start
 
+You can run the protocol and supervisor tests on 64-bit Linux without a GPU or CUDA toolkit. See [Tests and benchmark](#tests-and-benchmark) for the CPU-only commands.
+
 Requirements: 64-bit Linux, CMake 3.18+, a C++17 compiler, CUDA toolkit/runtime, and an NVIDIA GPU. Python 3 is used by tests and benchmark tools. The measurements below used Ubuntu 26.04.1 under WSL2, CUDA 13.4.92, driver 616.92, GCC 15.2.0, and an RTX 4060 Laptop GPU. Set `CMAKE_CUDA_ARCHITECTURES` for the target GPU: `89` is used for this RTX 4060; other GPUs need their matching architecture.
 
 ~~~sh
